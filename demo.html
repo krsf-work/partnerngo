@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://www.gstatic.com https://cdn.jsdelivr.net https://*.firebaseio.com; connect-src 'self' https://*.firebaseio.com wss://*.firebaseio.com https://*.googleapis.com https://ngo-partnership-program.firebaseapp.com; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-src 'self' data: blob: https://ngo-partnership-program.firebaseapp.com https://*.firebaseio.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://www.gstatic.com https://cdn.jsdelivr.net https://*.firebaseio.com; connect-src 'self' https://docs.google.com https://*.googleusercontent.com https://drive.google.com https://*.firebaseio.com wss://*.firebaseio.com https://*.googleapis.com https://ngo-partnership-program.firebaseapp.com; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-src 'self' data: blob: https://ngo-partnership-program.firebaseapp.com https://*.firebaseio.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>Pulse · Demo</title>
 <meta name="robots" content="noindex">
@@ -1958,6 +1958,33 @@ button.v-obj-h{padding:16px;gap:14px}
 @keyframes v5-ripple{from{opacity:.7;transform:scale(1)}to{opacity:0;transform:scale(1.9)}}
 @media (prefers-reduced-motion:reduce){.v5-hero,.v-grp,.v5-bar i{animation:none}.v-item.leave{transition:none}}
 /* V77 overview */
+.v14-form{display:flex;flex-direction:column;gap:12px}
+.v14-form label,.v14-lab{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:650;color:var(--v-n700)}
+.v14-form input[type=password],.v14-form input[type=text],.v14-lab select,.v14-in{width:100%;height:48px;border:1px solid var(--v-line);border-radius:14px;padding:0 14px;font:inherit;font-size:16px;font-weight:500;background:var(--v-bg);color:var(--v-n900)}
+.v14-in{height:auto;min-height:48px;padding:12px 14px;resize:vertical}
+textarea.v14-in{min-height:96px}
+.v14-form input:focus,.v14-in:focus,.v14-lab select:focus{outline:none;border-color:var(--v-primary);background:var(--v-surface)}
+.v14-form .v14-show{flex-direction:row;align-items:center;gap:8px;font-weight:500;color:var(--v-n600)}
+.v14-err{min-height:18px;font-size:13px;font-weight:600;color:var(--v-error)}
+.v14-wide{width:100%;height:50px;justify-content:center;font-size:15px}
+.v14-hint{font-size:12.5px;line-height:1.55;color:var(--v-n500);margin-top:6px}
+.v14-search{display:flex;align-items:center;gap:8px;height:46px;border:1px solid var(--v-line);border-radius:14px;padding:0 12px;background:var(--v-bg);margin-bottom:10px;color:var(--v-n500)}
+.v14-search input{flex:1;border:0;background:none;font:inherit;font-size:16px;color:var(--v-n900);outline:none;min-width:0}
+.v14-pill{font-size:12px;font-weight:700;padding:5px 11px;border-radius:99px;background:#efeafd;color:var(--v-primary)}
+.v14-pill.new{background:var(--v-success-subtle);color:var(--v-success)}
+.v14-okr{display:flex;flex-direction:column;gap:14px}
+.v14-how{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.v14-how button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 6px;border-radius:18px;border:1.5px solid var(--v-line);background:var(--v-surface);font:inherit;font-size:13px;font-weight:650;color:var(--v-n600);cursor:pointer}
+.v14-how button .i{width:24px;height:24px}
+.v14-how button.on{border-color:var(--v-primary);background:#f4f0ff;color:var(--v-primary)}
+.v14-drop{display:flex;flex-direction:column;align-items:center;gap:4px;padding:22px 12px;border:2px dashed #cfc5f0;border-radius:18px;background:#faf8ff;color:var(--v-primary);cursor:pointer;text-align:center}
+.v14-drop .i{width:28px;height:28px}.v14-drop b{font-size:15px}.v14-drop span{font-size:12px;color:var(--v-n500)}
+.v14-prev:empty{display:none}
+.v14-forgot{border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--accent,#5b3fc0);cursor:pointer;padding:8px}
+.v14-cred{display:flex;gap:6px;flex-wrap:wrap}
+.v14-fbox{margin-top:14px;padding:14px;border-radius:14px;background:#f4f0ff;font-size:13px;line-height:1.6;color:#3c3489;text-align:left}
+.v14-fbox b{font-size:14px}.v14-fbox p{margin:6px 0 10px}.v14-fbox p.sm{font-size:11.5px;margin:10px 0 0;color:#5f5a7a}
+.v14-fbox .login-btn{margin-top:0}
 .v13-hero{position:relative;overflow:hidden;isolation:isolate;margin:2px 0 12px;border-radius:30px;padding:20px 18px 18px;background:#171029;color:#fff}
 .v13-hero::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(70% 45% at 0% 10%,rgba(124,92,240,.6),transparent 70%),radial-gradient(55% 40% at 100% 0%,rgba(255,120,90,.45),transparent 70%)}
 .v13-eyebrow{font-size:12.5px;font-weight:600;color:rgba(255,255,255,.62)}
@@ -2135,7 +2162,7 @@ textarea.v7-qa-in{resize:vertical;min-height:84px}
       <button class="login-btn" id="loginBtn" onclick="doLogin()">Sign in →</button>
       <div id="loginHint" style="font-size:11px;color:var(--ink-3);text-align:center;margin-top:14px;line-height:1.6"></div>
       <div style="text-align:center;margin-top:8px">
-        <span onclick="loginRecovery()" style="font-size:11px;color:var(--ink-3);cursor:pointer;text-decoration:underline">Can't sign in?</span>
+        <button type="button" class="v14-forgot" onclick="v14Forgot()">Forgot password?</button>
       </div>
     </div>
   </div>
@@ -4178,6 +4205,8 @@ const V4_IC = {
   chevr:'<path d="m9 18 6-6-6-6"/>', chevl:'<path d="m15 18-6-6 6-6"/>', chevd:'<path d="m6 9 6 6 6-6"/>',
   plus:'<path d="M12 5v14M5 12h14"/>', x:'<path d="M18 6 6 18M6 6l12 12"/>',
   search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  key:'<circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M17 6l3 3M14.5 8.5l2 2"/>',
+  copy:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
   msg:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
   link:'<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
   receipt:'<path d="M5 3v18l2.5-1.5L10 21l2-1.5 2 1.5 2.5-1.5L19 21V3l-2.5 1.5L14 3l-2 1.5L10 3 7.5 4.5z"/><path d="M9 9h6M9 13h6"/>',
@@ -5041,7 +5070,7 @@ let V7_NGO_UP = null;
 function v7NgoUpload(ngoId){
   if(blockIfCantEditNgo(ngoId)) return;
   const n = ngoById(ngoId);
-  V7_NGO_UP = null;
+  V7_NGO_UP = null; V14.wb = null;
   const body = `
     <div style="font-size:12.5px;color:var(--ink-3);line-height:1.6;margin-bottom:14px">
       Upload ${esc(n ? n.short : "this NGO")}'s monthly OKR / MBO sheet. The file is read in your browser,
@@ -5066,11 +5095,12 @@ async function v7NgoRead(ngoId){
   const inp = el("v7NgoFile"), out = el("v7NgoPrev"), btn = el("v7NgoBtn");
   if(btn) btn.disabled = true;
   V7_NGO_UP = null;
-  if(!inp || !inp.files || !inp.files[0]){ if(out) out.innerHTML = ""; return; }
+  const hasFile = !!(inp && inp.files && inp.files[0]);
+  if(!hasFile && !V14.wb){ if(out) out.innerHTML = ""; return; }
   if(typeof XLSX === "undefined"){ out.innerHTML = `<div class="tm-pv-empty">The spreadsheet reader didn't load. Check your connection and try again.</div>`; return; }
   out.innerHTML = `<div class="tm-pv-sum">Reading…</div>`;
   try{
-    const wb = XLSX.read(await inp.files[0].arrayBuffer(), { type:"array" });
+    const wb = hasFile ? XLSX.read(await inp.files[0].arrayBuffer(), { type:"array" }) : V14.wb;
     const sheets = wb.SheetNames.map(name=>({ name, cells: XLSX.utils.sheet_to_json(wb.Sheets[name], { header:1, defval:"", blankrows:true }) }));
     const res = tmReadSheets(sheets, ngoId, genId("imp"), TODAY_ISO);
     let recs = res.rows.filter(r=>r.type==="kr").map(r=>({ month:r.month, objNum: parseInt(r.objNum)||1,
@@ -5128,6 +5158,244 @@ async function v7NgoImport(ngoId){
   render();
   const n = ngoById(ngoId);
   toast(fresh.length + " key result" + (fresh.length===1?"":"s") + " imported for " + (n ? n.short : "the NGO"));
+}
+/* ===== V77.14: passwords and easy OKR adding ===== */
+const V14 = { wb:null, tgt:"", how:"paste", busy:false };
+const V14_APP_URL = "https://krsf-work.github.io/partnerngo/";
+function v14Share(text){
+  try{ if(navigator.share){ navigator.share({ text }).catch(()=>{}); return; } }catch(e){}
+  window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
+}
+async function v14Copy(text){
+  try{ await navigator.clipboard.writeText(text); toast("Copied"); }
+  catch(e){ toast("Couldn't copy. Press and hold to copy instead."); }
+}
+
+/* ---------- change my own password (every signed-in person) ---------- */
+function v14ChangePw(){
+  v4OpenSheet("Change password", `
+    <div class="v14-form">
+      <label>Current password<input type="password" id="v14Cur" autocomplete="current-password"></label>
+      <label>New password<input type="password" id="v14New" autocomplete="new-password" placeholder="At least 8 characters"></label>
+      <label>New password again<input type="password" id="v14New2" autocomplete="new-password"></label>
+      <label class="v14-show"><input type="checkbox" onchange="['v14Cur','v14New','v14New2'].forEach(i=>{const e=el(i); if(e) e.type=this.checked?'text':'password';})"> Show passwords</label>
+      <div class="v14-err" id="v14PwErr"></div>
+      <button class="v-btn primary v14-wide" id="v14PwBtn" onclick="v14SavePw()">Save new password</button>
+      <div class="v14-hint">Forgot your current password? Ask the Program Manager to reset it.</div>
+    </div>`);
+}
+async function v14SavePw(){
+  const cur = el("v14Cur").value, a = el("v14New").value, b = el("v14New2").value, err = el("v14PwErr");
+  err.textContent = "";
+  if(!cur){ err.textContent = "Enter your current password."; return; }
+  if(a.length < 8){ err.textContent = "The new password needs at least 8 characters."; return; }
+  if(a !== b){ err.textContent = "The two new passwords don't match."; return; }
+  if(a === cur){ err.textContent = "Choose a password different from the current one."; return; }
+  const u = fb && fb.auth && fb.auth.currentUser;
+  if(!u || !u.email){ err.textContent = "You're not connected. Check your internet and try again."; return; }
+  const btn = el("v14PwBtn"); btn.disabled = true; btn.textContent = "Saving…";
+  try{
+    const cred = firebase.auth.EmailAuthProvider.credential(u.email, cur);
+    await u.reauthenticateWithCredential(cred);
+    await u.updatePassword(a);
+    v4CloseSheet();
+    toast("Password changed. Use the new one next time you sign in.");
+  }catch(e){
+    const c = (e && e.code) || "";
+    err.textContent = c==="auth/wrong-password" || c==="auth/invalid-credential" || c==="auth/invalid-login-credentials" ? "The current password is wrong."
+      : c==="auth/too-many-requests" ? "Too many tries. Wait a few minutes and try again."
+      : c==="auth/network-request-failed" ? "No connection. Try again."
+      : c==="auth/weak-password" ? "That password is too weak. Try a longer one."
+      : "Couldn't change the password. Try again.";
+    btn.disabled = false; btn.textContent = "Save new password";
+  }
+}
+
+/* ---------- PM: reset anyone's password from the phone ---------- */
+function v14Logins(){
+  if(!ME || ME.role!=="PM") return;
+  v4OpenSheet("Reset a password", `
+    <div class="v14-hint" style="margin:0 0 10px">Tap a person. They get a new password and the old one stops working. You can send it to them on WhatsApp.</div>
+    <label class="v14-search">${vi("search","sm")}<input id="v14Q" placeholder="Search name or username" oninput="v14LoginList()"></label>
+    <div class="v-list" id="v14LList"></div>`);
+  v14LoginList();
+}
+function v14LoginList(){
+  const box = el("v14LList"); if(!box) return;
+  const q = ((el("v14Q")||{}).value || "").trim().toLowerCase();
+  const people = (DB.users||[]).filter(u=>u && u.id!==ME.id && u.role!=="PM" && u.username)
+    .filter(u=>!q || (u.name||"").toLowerCase().includes(q) || (u.username||"").toLowerCase().includes(q))
+    .sort((a,b)=>((a.role==="NGO")-(b.role==="NGO")) || String(a.name||"").localeCompare(String(b.name||"")));
+  box.innerHTML = people.length ? people.map(u=>{
+    const who = u.role==="NGO" ? "Partner NGO" : (u.title || u.role);
+    return `<div class="v-row tap" role="button" tabindex="0" onclick="resetLogin('${jsArg(u.id)}')">
+      <div class="v-avatar">${esc(u.avatar || v4Initials(u.name))}</div>
+      <div class="v-row-main"><div class="v-row-t">${esc(u.name)}</div><div class="v-row-s">${esc(u.username)} · ${esc(who)}</div></div>
+      <div class="v-row-end">${u.authUid ? `<span class="v14-pill">Reset</span>` : `<span class="v14-pill new">Set up</span>`}</div></div>`;
+  }).join("") : `<div class="v-calm">No one matches that.</div>`;
+}
+function v14CredText(c){
+  return "Your Pulse login\n" + V14_APP_URL + "\nUsername: " + c.username + "\nPassword: " + c.password
+    + "\nYou can change the password after signing in: Me > Change password.";
+}
+
+/* ---------- forgot password, on the sign-in screen ---------- */
+function v14Forgot(){
+  const user = ((el("loginUser")||{}).value || "").trim();
+  const msg = "Hi, I can't sign in to Pulse. Please reset my password." + (user ? " My username is " + user + "." : "");
+  const form = el("loginForm"); if(!form) return;
+  let box = el("v14ForgotBox");
+  if(!box){ box = document.createElement("div"); box.id = "v14ForgotBox"; box.className = "v14-fbox"; form.appendChild(box); }
+  box.innerHTML = `<b>Forgot your password?</b>
+    <p>The Program Manager can give you a new one in a minute, from their phone. Send them a message:</p>
+    <button type="button" class="login-btn" onclick="v14Share('${jsArg(msg)}')">Ask for a new password</button>
+    <p class="sm">Usernames are lower-case with no spaces, for example <b>sesta</b>, or a phone number for KRSF staff.</p>`;
+  box.scrollIntoView({ behavior:"smooth", block:"nearest" });
+}
+
+/* ---------- Add OKRs: link, Excel file or copy-paste ---------- */
+function v14Targets(){
+  const out = [];
+  if(v7CanUploadOwn()) out.push({ v:"me:"+ME.id, t:"My own OKRs" });
+  if(ME.role==="PM") tmLeads().filter(u=>u.id!==ME.id).forEach(u=>out.push({ v:"me:"+u.id, t:u.name+"'s OKRs" }));
+  (DB.ngos||[]).filter(n=>n && canEditNgo(n.id)).forEach(n=>out.push({ v:"ngo:"+n.id, t:(n.short||n.name)+" (partner NGO)" }));
+  return out;
+}
+function v14AddOkr(pre){
+  const tg = v14Targets();
+  if(!tg.length){ toast("You can't add OKRs from this login"); return; }
+  V14.wb = null; V14.busy = false; TM_PENDING = null; V7_NGO_UP = null;
+  V14.tgt = pre && tg.some(t=>t.v===pre) ? pre : tg[0].v;
+  v4OpenSheet("Add OKRs", `<div class="v14-okr" id="v14Okr"></div>`);
+  v14OkrDraw();
+}
+function v14OkrDraw(){
+  const box = el("v14Okr"); if(!box) return;
+  const tg = v14Targets(), isNgo = V14.tgt.indexOf("ngo:")===0;
+  const HOW = [["link","link","Sheet link"],["file","upload","Excel file"],["paste","copy","Copy-paste"]];
+  const inner = V14.how==="link"
+    ? `<input class="v14-in" id="v14Link" inputmode="url" placeholder="Paste the Google Sheet link here" oninput="clearTimeout(V14.t);V14.t=setTimeout(v14ReadLink,400)">
+       <div class="v14-hint">In Google Sheets: Share › General access › <b>Anyone with the link</b> › Viewer. Then copy the link.</div>`
+    : V14.how==="file"
+    ? `<label class="v14-drop">${vi("upload")}<b>Choose the Excel file</b><span>.xlsx, .xls or .csv</span>
+         <input type="file" accept=".xlsx,.xls,.csv" onchange="v14ReadFile(this)" hidden></label>`
+    : `<textarea class="v14-in" id="v14Paste" rows="4" placeholder="Paste here" onpaste="setTimeout(v14ReadPaste,0)" oninput="clearTimeout(V14.t);V14.t=setTimeout(v14ReadPaste,400)"></textarea>
+       <div class="v14-hint">In Excel or Google Sheets, select the rows <b>with the heading row</b> (Objective, Key result…), copy, and paste here.</div>`;
+  box.innerHTML = `
+    <label class="v14-lab">Whose OKRs?
+      <select id="v14Tgt" onchange="V14.tgt=this.value;V14.wb=null;v14OkrDraw()">${tg.map(t=>`<option value="${esc(t.v)}" ${t.v===V14.tgt?"selected":""}>${esc(t.t)}</option>`).join("")}</select></label>
+    <div class="v14-how" role="tablist">${HOW.map(h=>`<button class="${V14.how===h[0]?"on":""}" onclick="V14.how='${h[0]}';V14.wb=null;v14OkrDraw()">${vi(h[1])}<span>${h[2]}</span></button>`).join("")}</div>
+    ${inner}
+    <label class="v14-lab">Month, if the sheet doesn't say
+      <select id="v7NgoMonth" onchange="if(V14.wb) v14Run(V14.wb)">${FY_MONTHS.map(m=>`<option value="${m}" ${m===TODAY_MONTH?"selected":""}>${monthLong(m)}</option>`).join("")}</select></label>
+    <div id="${isNgo ? "v7NgoPrev" : "tmPreview"}" class="v14-prev"></div>
+    <button class="v-btn primary v14-wide" id="${isNgo ? "v7NgoBtn" : "tmImportBtn"}" disabled onclick="v14Import()">Add to Pulse</button>
+    <div class="v14-hint" style="text-align:center">Nothing is saved until you tap Add to Pulse.</div>`;
+}
+function v14Prev(html){ const p = el("v7NgoPrev") || el("tmPreview"); if(p) p.innerHTML = html; }
+function v14Btn(on){ const b = el("v7NgoBtn") || el("tmImportBtn"); if(b) b.disabled = !on; }
+function v14SheetId(url){
+  const s = String(url||"").trim();
+  let m = s.match(/docs\.google\.com\/spreadsheets\/d\/([A-Za-z0-9_-]{20,})/); if(m) return { kind:"sheet", id:m[1] };
+  m = s.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([A-Za-z0-9_-]{20,})/); if(m) return { kind:"file", id:m[1] };
+  return null;
+}
+async function v14ReadLink(){
+  const raw = (el("v14Link")||{}).value || "";
+  v14Btn(false);
+  if(!raw.trim()){ v14Prev(""); return; }
+  const g = v14SheetId(raw);
+  if(!g){ v14Prev(`<div class="tm-pv-empty">That doesn't look like a Google Sheet link. It should start with https://docs.google.com/spreadsheets/</div>`); return; }
+  if(typeof XLSX === "undefined"){ v14Prev(`<div class="tm-pv-empty">The spreadsheet reader didn't load. Check your connection and try again.</div>`); return; }
+  v14Prev(`<div class="tm-pv-sum">Opening the sheet…</div>`);
+  const url = g.kind==="sheet" ? "https://docs.google.com/spreadsheets/d/"+g.id+"/export?format=xlsx"
+                               : "https://drive.google.com/uc?export=download&id="+g.id;
+  try{
+    const r = await fetch(url, { credentials:"omit" });
+    if(!r.ok) throw new Error("http "+r.status);
+    const buf = await r.arrayBuffer();
+    const head = new Uint8Array(buf.slice(0,4));
+    if(!(head[0]===0x50 && head[1]===0x4b) && !(head[0]===0xd0 && head[1]===0xcf)) throw new Error("not a spreadsheet");
+    v14Run(XLSX.read(buf, { type:"array" }));
+  }catch(e){
+    v14Prev(g.kind==="file"
+      ? `<div class="tm-pv-empty"><b>Couldn't open that Drive file.</b><br>Excel files kept in Drive can't be read from a link. In Drive, open it and choose <b>File › Save as Google Sheets</b>, then paste that link. Or download it and use <b>Excel file</b>.</div>`
+      : `<div class="tm-pv-empty"><b>Couldn't open the sheet.</b><br>In Google Sheets tap <b>Share</b>, set General access to <b>Anyone with the link</b> (Viewer), and paste the link again. Or use <b>Copy-paste</b>, which needs no sharing.</div>`);
+  }
+}
+async function v14ReadFile(inp){
+  v14Btn(false);
+  const f = inp && inp.files && inp.files[0]; if(!f) return;
+  if(typeof XLSX === "undefined"){ v14Prev(`<div class="tm-pv-empty">The spreadsheet reader didn't load. Check your connection and try again.</div>`); return; }
+  v14Prev(`<div class="tm-pv-sum">Reading ${esc(f.name)}…</div>`);
+  try{ v14Run(XLSX.read(await f.arrayBuffer(), { type:"array" })); }
+  catch(e){ v14Prev(`<div class="tm-pv-empty">Couldn't read that file. Is it a valid spreadsheet?</div>`); }
+}
+/* cells copied from Excel / Sheets arrive as tab-separated text; a cell
+   with a line break inside is wrapped in double quotes */
+function v14Tsv(text){
+  const rows = []; let row = [], cell = "", q = false;
+  const s = String(text||"").replace(/\r\n?/g, "\n");
+  for(let i = 0; i < s.length; i++){
+    const ch = s[i];
+    if(q){
+      if(ch === '"'){ if(s[i+1] === '"'){ cell += '"'; i++; } else q = false; }
+      else cell += ch;
+    } else if(ch === '"' && cell === "") q = true;
+    else if(ch === "\t"){ row.push(cell); cell = ""; }
+    else if(ch === "\n"){ row.push(cell); rows.push(row); row = []; cell = ""; }
+    else cell += ch;
+  }
+  if(cell !== "" || row.length){ row.push(cell); rows.push(row); }
+  return rows.map(r=>r.map(c=>c.trim()));
+}
+function v14ReadPaste(){
+  v14Btn(false);
+  const t = (el("v14Paste")||{}).value || "";
+  if(!t.trim()){ v14Prev(""); return; }
+  if(typeof XLSX === "undefined"){ v14Prev(`<div class="tm-pv-empty">The spreadsheet reader didn't load. Check your connection and try again.</div>`); return; }
+  let cells = v14Tsv(t);
+  if(cells.every(r=>r.length < 2) && t.indexOf(",") >= 0) cells = t.split(/\r?\n/).map(l=>l.split(",").map(c=>c.trim()));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(cells), "MBO");
+  v14Run(wb);
+}
+function v14Sheets(wb){
+  return wb.SheetNames.map(name=>({ name, cells: XLSX.utils.sheet_to_json(wb.Sheets[name], { header:1, defval:"", blankrows:true }) }));
+}
+/* read the workbook; when it has no "MBO - <Month Year>" heading, try again
+   with the month picked above as the heading */
+function v14Run(wb){
+  const owner = V14.tgt.slice(V14.tgt.indexOf(":")+1), isNgo = V14.tgt.indexOf("ngo:")===0;
+  const m = (el("v7NgoMonth")||{}).value || TODAY_MONTH;
+  let sheets = v14Sheets(wb);
+  let res = tmReadSheets(sheets, owner, genId("imp"), TODAY_ISO);
+  if(!res.rows.length){
+    const FULL = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+    const heading = "MBO - " + FULL[+m.slice(5,7)-1] + " " + m.slice(0,4);
+    const s2 = sheets.map(sh=>({ name: tmSheetKind(sh.name) ? sh.name : "MBO", cells: [[heading], []].concat(sh.cells) }));
+    const r2 = tmReadSheets(s2, owner, genId("imp"), TODAY_ISO);
+    if(r2.rows.length){
+      res = r2; sheets = s2;
+      wb = XLSX.utils.book_new();
+      s2.forEach((sh,i)=>XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sh.cells), (sh.name+(i?" "+i:"")).slice(0,31)));
+    }
+  }
+  V14.wb = wb;
+  if(isNgo){ v7NgoRead(owner); return; }
+  res.ownerName = tmOwnerName(owner); res.ownerId = owner;
+  TM_PENDING = res;
+  v14Prev(tmPreviewHtml(res));
+  v14Btn(!!res.rows.length);
+}
+async function v14Import(){
+  const isNgo = V14.tgt.indexOf("ngo:")===0, owner = V14.tgt.slice(V14.tgt.indexOf(":")+1);
+  if(V14.busy) return; V14.busy = true;
+  try{
+    if(isNgo){ if(!V7_NGO_UP){ toast("Nothing to add yet"); return; } await v7NgoImport(owner); }
+    else { if(!TM_PENDING){ toast("Nothing to add yet"); return; } await tmConfirmImport(); }
+    V14.wb = null; v4CloseSheet();
+  } finally { V14.busy = false; }
 }
 /* ===== V77.13 swipe Home ===== */
 const V13 = { skip:{}, n:0, diary:false };
@@ -5368,7 +5636,7 @@ function v4OpenNotifs(focus){
   + (c.old ? `<div class="v-ngroup">Older, still open · ${c.old}</div>
       <div class="v-list">${list.filter(x=>x.bucket==="old").slice(0,8).map(v4DlRow).join("")}</div>
       ${c.old>8?`<button class="v-btn ghost" style="margin-top:8px" onclick="v4CloseSheet();go('myokr')">Review all in My OKRs</button>`:""}` : "");
-  v4OpenSheet("Notifications", body + `<div class="v-muted" style="font-size:11px;text-align:center;margin-top:18px">Pulse V77.13</div>`);
+  v4OpenSheet("Notifications", body + `<div class="v-muted" style="font-size:11px;text-align:center;margin-top:18px">Pulse V77.14</div>`);
   v4PushCheck();
   if(focus) setTimeout(()=>{ const g = el("v4n-"+focus); if(g) g.scrollIntoView({ behavior:"smooth", block:"start" }); }, 260);
 }
@@ -5680,7 +5948,7 @@ function v4NgoOkrTab(n, can){
   const rows = m ? (DB.mbo||[]).filter(r=>r && r.ngoId===n.id && r.month===m) : [];
   const done = rows.filter(r=>r.status==="Done").length;
   const bets = betsForNgo(n.id);
-  const add = can ? `<span style="display:inline-flex;gap:8px;flex-wrap:wrap"><button class="v-btn sm" onclick="v7NgoUpload('${jsArg(n.id)}')">${vi("upload","sm")} Upload</button><button class="v-btn sm primary" onclick="openMboModal('${jsArg(n.id)}')">${vi("plus","sm")} Add key results</button></span>` : "";
+  const add = can ? `<span style="display:inline-flex;gap:8px;flex-wrap:wrap"><button class="v-btn sm" onclick="v14AddOkr('ngo:${jsArg(n.id)}')">${vi("upload","sm")} Upload</button><button class="v-btn sm primary" onclick="openMboModal('${jsArg(n.id)}')">${vi("plus","sm")} Add key results</button></span>` : "";
   let krHtml;
   if(!months.length){
     krHtml = `<div class="v-card">${v4Empty("target","No key results yet", can ? "Add this month's objectives and key results for "+esc(n.short)+"." : "Key results will appear once the NGO's lead adds them.", add)}</div>`;
@@ -5811,7 +6079,7 @@ function pageV4MyOkr(){
   ${(people.length>1 || months.length || ME.role==="PM") ? `<div class="v7-pick">
     ${people.length>1 ? `<label class="v7-sel">${vi("users","sm")}<select aria-label="Person" onchange="v4SetPerson(this.value)">${people.map(p=>`<option value="${esc(p.id)}" ${p.id===pid?"selected":""}>${p.id===ME.id?"Me":esc(p.name)}</option>`).join("")}</select>${vi("chevd","xs")}</label>` : ""}
     ${months.length ? `<label class="v7-sel">${vi("cal","sm")}<select aria-label="Month" onchange="v4SetMyMonth(this.value)">${months.map(x=>`<option value="${esc(x)}" ${x===m?"selected":""}>${monthLong(x)}</option>`).join("")}</select>${vi("chevd","xs")}</label>` : ""}
-    ${(ME.role==="PM" || (isMe && v7CanUploadOwn())) ? `<button class="v-btn sm v7-up" aria-label="Upload OKRs" title="Upload OKRs" onclick="tmOpenUpload('${jsArg(pid)}')">${vi("upload","sm")}<span class="v7-upt"> Upload</span></button>` : ""}
+    ${(ME.role==="PM" || (isMe && v7CanUploadOwn())) ? `<button class="v-btn sm v7-up" aria-label="Upload OKRs" title="Upload OKRs" onclick="v14AddOkr('me:${jsArg(pid)}')">${vi("upload","sm")}<span class="v7-upt"> Upload</span></button>` : ""}
   </div>` : ""}
   ${!rows.length ? `<div class="v-card">${v4Empty("target", isMe ? "No OKRs yet" : "No OKRs for "+esc(v4First(person.name)),
       isMe ? "Use Upload to bring in your MBO sheet, or add your own action items." : (ME.role==="PM" ? "Use Upload to bring in their MBO sheet." : "Nothing imported for this person yet."), add)}</div>` : `
@@ -6075,6 +6343,9 @@ function pageV4More(){
   const rows = [
     v7InstallKind() ? v4NavRow("sparkle", "Install Pulse", "Add it to your home screen", "v7Install()") : "",
     v12Can() ? v4NavRow("cal", "Diary", "Your day, 2 hours at a time", "V12.day=null;go('diary')") : "",
+    v14Targets().length ? v4NavRow("upload", "Add OKRs", "Paste a sheet link, an Excel file or rows", "v14AddOkr()") : "",
+    v4NavRow("key", "Change password", "Choose a new password", "v14ChangePw()"),
+    pm ? v4NavRow("users", "Reset a password", "For anyone in the team or an NGO", "v14Logins()") : "",
     has("daily") ? v4NavRow("cal", "Daily sheet", "Hours and daily log", "go('daily')") : "",
     has("docs") ? v4NavRow("folder", "Documents", "Agreements and files", "go('docs')") : "",
     perm ? v4NavRow("bell", "Deadline reminders", perm, "v4OpenNotifs()") : "",
@@ -6099,7 +6370,7 @@ function pageV4More(){
   </div>
   <div class="v-list" style="margin-top:12px">${rows}</div>
   ${tools ? v4Sec("Programme tools") + `<div class="v-grid c2 v-stagger">${tools}</div>` : ""}
-  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.13</div>`;
+  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.14</div>`;
 }
 
 /* V75: the entrance animation plays when a page opens, not on every
@@ -6235,6 +6506,7 @@ function ngoTabs(){
   return `<nav class="nm-tabs" aria-label="Sections">
     ${tabs.map(([id,ic,lb,ct])=>`<button class="${CUR_PAGE===id?'on':''}" onclick="go('${jsArg(id)}')" ${CUR_PAGE===id?'aria-current="page"':''}>
       <span class="ic">${ic}</span>${lb}${ct?`<span class="ct">${ct}</span>`:''}</button>`).join("")}
+    <button onclick="v14ChangePw()"><span class="ic">✎</span>Password</button>
     <button onclick="doLogout()"><span class="ic">⎋</span>Sign out</button>
   </nav>`;
 }
@@ -12670,10 +12942,10 @@ function resetLogin(id){
 let CRED_LAST = [];
 function showNewCredentials(list){
   CRED_LAST = list.slice();
-  const rows = list.map(c=>`<tr><td><b>${esc(c.who)}</b></td><td class="mono">${esc(c.username)}</td><td class="mono">${esc(c.password)}</td></tr>`).join("");
+  const rows = list.map((c,i)=>`<tr><td><b>${esc(c.who)}</b></td><td class="mono">${esc(c.username)}</td><td class="mono">${esc(c.password)}</td><td><div class="v14-cred"><button class="btn sm primary" onclick="v14Share(v14CredText(CRED_LAST[${i}]))">Send</button><button class="btn sm" onclick="v14Copy(v14CredText(CRED_LAST[${i}]))">Copy</button></div></td></tr>`).join("");
   const body = `<div class="hint" style="margin-bottom:10px;color:var(--amber)"><b>Copy these now.</b>
       Passwords aren't stored anywhere in Pulse, so they can't be shown again — only reset.</div>
-    <div class="tbl-wrap"><table><thead><tr><th>Who</th><th>Username</th><th>Password</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    <div class="tbl-wrap"><table><thead><tr><th>Who</th><th>Username</th><th>Password</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
   showModal(modalShell("New login details", list.length>1 ? list.length+" logins ready" : "Login ready", body,
     `<button class="btn" onclick="downloadCredentials()">↓ Download list (.csv)</button>
      <button class="btn primary" onclick="closeModal()">Done</button>`), true);

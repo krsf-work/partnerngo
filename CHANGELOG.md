@@ -1,5 +1,16 @@
 # Changelog
 
+## V77.14 — 2026-11-29
+
+### Added
+- Change password for every login (Me > Change password; Password tab for NGO logins): current password once, new password twice.
+- Sign-in screen: "Forgot password?" opens a box with a button that sends the Program Manager a WhatsApp message with the username filled in.
+- PM: Me > Reset a password. Search a person, tap, and the new password shows with Send (WhatsApp, with the app link) and Copy. Uses the same reset as Admin.
+- Add OKRs panel (Me > Add OKRs, and the Upload buttons on the OKR and NGO pages): pick whose OKRs, then paste a Google Sheet link, choose an Excel file, or copy-paste rows from Excel or Sheets. If the sheet has no month heading, the month picked in the panel is used. Preview first; nothing is saved until Add to Pulse.
+
+### Changed
+- Security policy allows reading shared Google Sheets (docs.google.com, googleusercontent.com, drive.google.com).
+
 ## V77.13 — 2026-11-29
 
 ### Changed
