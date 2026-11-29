@@ -1,5 +1,12 @@
 # Changelog
 
+## V77.12 — 2026-11-29
+
+### Added
+- Quick diary. Team members (leads, programme staff, PM) get a Diary card at the top of Today with five 2-hour slots: 9–11, 11–1, 1–3, 3–5, 5–7. Speak (mic, English / Hindi / Gujarati) or type, tap a tag (their NGOs, Meeting, Field visit, Calls, Desk work), and Save. Missed slots show in red and can be filled later.
+- Diary page (Me → Diary, or Team diary on the card): one day at a time, every person the user may see, slot by slot, with past days.
+- Entries are saved in the existing Daily sheet records, so the Daily sheet and who-sees-what stay the same. No database rule change.
+
 ## V77.11 — 2026-11-15
 
 ### Changed

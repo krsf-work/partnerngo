@@ -1955,6 +1955,49 @@ button.v-obj-h{padding:16px;gap:14px}
 @keyframes v5-ripple{from{opacity:.7;transform:scale(1)}to{opacity:0;transform:scale(1.9)}}
 @media (prefers-reduced-motion:reduce){.v5-hero,.v-grp,.v5-bar i{animation:none}.v-item.leave{transition:none}}
 /* V77 overview */
+.v12-day{display:flex;align-items:center;justify-content:space-between;margin:0 0 14px}
+.v12-day b{font-size:15px}
+.v12-day .v-iconbtn:first-child svg{transform:rotate(180deg)}
+.v12-day .v-iconbtn[disabled]{opacity:.3}
+.v12-person{padding:14px 16px;margin-bottom:12px}
+.v12-ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.v12-ph b{font-size:15px}
+.v12-ph span{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--c-week-s,#ebf3ff);color:var(--c-week,#3b82f6)}
+.v12-ph span.ok{background:var(--c-done-s,#e6f7ee);color:var(--c-done,#12a150)}
+.v12-ph span.none{background:var(--c-late-s,#fff0f0);color:var(--c-late,#e5484d)}
+.v12-row{display:flex;gap:12px;padding:8px 0;border-top:1px solid var(--v-line);font-size:14px;line-height:1.45;color:var(--v-n800)}
+.v12-row:first-of-type{border-top:0}
+.v12-t{flex:none;width:44px;font-size:12.5px;font-weight:700;color:var(--v-n500);padding-top:1px}
+.v12-row em{font-style:normal;font-size:11.5px;font-weight:650;color:var(--v-primary);background:#f1edfd;border-radius:6px;padding:1px 6px;margin-right:6px}
+.v12-row.miss{color:var(--c-late,#e5484d)}
+.v12-row.later{color:var(--v-n400)}
+.v12-diary{padding:16px;margin:0 0 14px}
+.v12-top{display:flex;align-items:baseline;gap:8px}
+.v12-top b{font-size:16px;color:var(--v-n900)}
+.v12-top span{font-size:12.5px;color:var(--v-n500)}
+.v12-link{margin-left:auto;border:0;background:none;color:var(--v-primary);font:inherit;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:2px;cursor:pointer;padding:4px 0}
+.v12-slots{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:12px 0 4px}
+.v12-pill{height:34px;border-radius:10px;border:1px solid var(--v-line);background:var(--v-surface);font:inherit;font-size:12.5px;font-weight:650;color:var(--v-n600);display:flex;align-items:center;justify-content:center;gap:3px;cursor:pointer;padding:0}
+.v12-pill.done{background:var(--c-done-s,#e6f7ee);border-color:transparent;color:var(--c-done,#12a150)}
+.v12-pill.miss{background:var(--c-late-s,#fff0f0);border-color:transparent;color:var(--c-late,#e5484d)}
+.v12-pill.now{border-color:var(--v-primary);color:var(--v-primary)}
+.v12-pill.later{color:var(--v-n400)}
+.v12-pill.sel{box-shadow:0 0 0 2px var(--v-primary);border-color:transparent}
+.v12-q{font-size:14px;color:var(--v-n700);margin:12px 0 8px}
+.v12-q b{color:var(--v-n900)}
+.v12-in{display:flex;gap:10px;align-items:flex-start}
+.v12-in textarea{flex:1;min-width:0;min-height:64px;resize:vertical;border:1px solid var(--v-line);border-radius:14px;padding:10px 12px;font:inherit;font-size:15px;line-height:1.45;background:var(--v-bg);color:var(--v-n900)}
+.v12-in textarea:focus{outline:none;border-color:var(--v-primary);background:var(--v-surface)}
+.v12-mic{flex:none;width:56px;height:56px;border-radius:50%;border:0;background:var(--v-primary);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 6px 16px -4px rgba(91,63,192,.45)}
+.v12-mic.on{background:var(--c-late,#e5484d);animation:v12-pulse 1.2s ease-in-out infinite}
+@keyframes v12-pulse{0%,100%{box-shadow:0 0 0 0 rgba(229,72,77,.45)}50%{box-shadow:0 0 0 10px rgba(229,72,77,0)}}
+.v12-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.v12-tag{border:1px solid var(--v-line);background:var(--v-surface);border-radius:99px;padding:6px 12px;font:inherit;font-size:13px;color:var(--v-n700);cursor:pointer}
+.v12-tag.on{background:var(--v-primary);border-color:var(--v-primary);color:#fff}
+.v12-act{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
+.v12-act .v-btn{min-width:110px;justify-content:center;height:42px}
+.v12-lang{border:1px solid var(--v-line);background:var(--v-surface);border-radius:10px;height:36px;min-width:44px;font:inherit;font-size:14px;font-weight:700;color:var(--v-n700);cursor:pointer}
+.v12-done{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13.5px;color:var(--c-done,#12a150)}
 .v-obj-b{--kr-line:#cfc5f0}
 .v-obj-b>.v-item{padding-left:60px}
 .v-obj-b>.v-item::before{content:"";position:absolute;left:32px;top:0;width:22px;height:26px;border-left:2px solid var(--kr-line);border-bottom:2px solid var(--kr-line);border-bottom-left-radius:12px;pointer-events:none}
@@ -3951,6 +3994,7 @@ function navItemsLegacy(){
         return t.status==="Open";
       }).length || null },
     { id:"daily",   label:"Daily Sheet",   ic:"🗓", sec:"Work", count: dailyNavCount() },
+    { id:"diary",   label:"Diary",         ic:"🗓", sec:"Work" },
     { id:"okrupload", label:"Team MBO", ic:"↑", sec:"Work", count: tmOverdueCount() },
     { id:"docs",    label:"Documents",     ic:"▣", sec:"Work", count: docsNavCount() }
   ];
@@ -3968,7 +4012,7 @@ function navItemsLegacy(){
   }
   // Daily Sheet is for the Program Manager and field team (Partnership Lead / Programme) logins
   if(!(ME.role==="PM" || ME.role==="APL" || ME.role==="Programme")){
-    return items.filter(it=>it.id!=="daily");
+    return items.filter(it=>it.id!=="daily" && it.id!=="diary");
   }
   return items;
 }
@@ -4039,6 +4083,7 @@ function render(){
     case "fdnms":  c.innerHTML = SHOW_FDNMS ? pageFDNMS() : pageDash(); break;
     case "tasks":  c.innerHTML = pageTasks(); break;
     case "daily":  c.innerHTML = pageDaily(); break;
+    case "diary":  c.innerHTML = pageV12Diary(); break;
     case "okrupload": c.innerHTML = pageTeamMbo(); break;
     case "docs":   c.innerHTML = pageDocs(); break;
     case "admin":  c.innerHTML = (ME.role==="PM") ? pageAdmin() : pageDash(); break;
@@ -4108,6 +4153,7 @@ const V4_LEGACY = {
   fdnms:  { label:"Fund disbursement", ic:"swap",    sub:"Disbursement workflow" },
   tasks:  { label:"All NGO actions",   ic:"list",    sub:"Every action item" },
   daily:  { label:"Daily sheet",       ic:"cal",     sub:"Hours and daily log" },
+  diary:  { label:"Diary",             ic:"cal",     sub:"2-hourly log" },
   okrupload:{ label:"Team MBO import", ic:"upload",  sub:"Upload monthly MBO sheets" },
   docs:   { label:"Documents",         ic:"folder",  sub:"Agreements and files" },
   admin:  { label:"Admin",             ic:"gear",    sub:"Logins and settings" }
@@ -5091,6 +5137,7 @@ function pageV4Home(){
   </div>
   ${v7InstallCard()}
   ${v4RemindCard()}
+  ${v12DiaryCard()}
   ${ME.role==="PM" && !f ? v7Overview() + v4Sec("Needs your attention") : ""}
   ${filter}
   ${todo || `<div class="v-calm">${vi("check")} ${f ? "Nothing open here." : "You're all caught up this week."}</div>`}
@@ -5127,7 +5174,7 @@ function v4OpenNotifs(focus){
   + (c.old ? `<div class="v-ngroup">Older, still open · ${c.old}</div>
       <div class="v-list">${list.filter(x=>x.bucket==="old").slice(0,8).map(v4DlRow).join("")}</div>
       ${c.old>8?`<button class="v-btn ghost" style="margin-top:8px" onclick="v4CloseSheet();go('myokr')">Review all in My OKRs</button>`:""}` : "");
-  v4OpenSheet("Notifications", body + `<div class="v-muted" style="font-size:11px;text-align:center;margin-top:18px">Pulse V77.11</div>`);
+  v4OpenSheet("Notifications", body + `<div class="v-muted" style="font-size:11px;text-align:center;margin-top:18px">Pulse V77.12</div>`);
   v4PushCheck();
   if(focus) setTimeout(()=>{ const g = el("v4n-"+focus); if(g) g.scrollIntoView({ behavior:"smooth", block:"start" }); }, 260);
 }
@@ -5264,6 +5311,157 @@ function v10Title(t){
   }
   const tail = chips.length && !rest.slice(used).trim() ? chips.join("") : esc(rest);
   return `<span>${esc(head)}</span><small class="v10-d ${chips.length && tail.indexOf("<em>")===0 ? "chips" : ""}">${tail}</small>`;
+}
+/* ===== V77.12 quick diary ===== */
+const V12_SLOTS = [9, 11, 13, 15, 17];
+const V12_LABEL = { 9:"9–11", 11:"11–1", 13:"1–3", 15:"3–5", 17:"5–7" };
+const V12_LONG = { 9:"9 – 11 am", 11:"11 am – 1 pm", 13:"1 – 3 pm", 15:"3 – 5 pm", 17:"5 – 7 pm" };
+const V12_LANGS = [["en-IN","EN"],["hi-IN","हि"],["gu-IN","ગુ"]];
+const V12 = { slot:null, tag:null, draft:"", rec:null, lang:null, day:null };
+function v12Can(){ return !!ME && (ME.role==="APL" || ME.role==="Programme" || ME.role==="PM"); }
+function v12Hours(){ const r = dailyRec(ME.id, TODAY_ISO); return (r && r.hours) || {}; }
+/* a slot counts as filled if either of its two hours has something (old sheet or quick diary) */
+function v12Entry(hours, s){
+  const a = hours[String(s)], b = hours[String(s+1)];
+  const t = [a, b].filter(x => x && (x.detail || x.for)).map(x => x.detail || x.for).join(" · ");
+  return t ? { text:t, tag:(a && a.for) || (b && b.for) || "" } : null;
+}
+function v12NowSlot(){
+  const h = new Date().getHours();
+  if(h < 9) return -1;
+  if(h >= 19) return 99;
+  return V12_SLOTS[Math.floor((h-9)/2)];
+}
+function v12Pick(hours){
+  const now = v12NowSlot();
+  if(now !== 99 && now > 0 && !v12Entry(hours, now)) return now;
+  const past = V12_SLOTS.filter(s => (now === 99 || s < now) && !v12Entry(hours, s));
+  if(past.length) return past[past.length-1];
+  if(now === -1) return 9;
+  return now === 99 ? null : now;
+}
+function v12Lang(){
+  if(V12.lang) return V12.lang;
+  try{ const v = localStorage.getItem("pulse_diary_lang"); if(V12_LANGS.some(l=>l[0]===v)) return (V12.lang = v); }catch(e){}
+  return (V12.lang = "en-IN");
+}
+function v12Tags(){
+  const u = userById(ME.id) || ME, out = [];
+  (Array.isArray(u.ngoIds) ? u.ngoIds : []).forEach(id => { const n = ngoById(id); if(n && out.indexOf(n.short||n.name) < 0) out.push(n.short||n.name); });
+  ["Meeting","Field visit","Calls","Desk work"].forEach(t => out.push(t));
+  return out.slice(0, 10);
+}
+function v12DiaryCard(){
+  if(!v12Can() || !Array.isArray(DB.dailyLogs)) return "";
+  const hours = v12Hours(), now = v12NowSlot();
+  const done = V12_SLOTS.filter(s => v12Entry(hours, s)).length;
+  if(V12.slot === null || V12_SLOTS.indexOf(V12.slot) < 0) V12.slot = v12Pick(hours);
+  const sel = V12.slot;
+  const pills = V12_SLOTS.map(s => {
+    const e = v12Entry(hours, s), st = e ? "done" : (s === now ? "now" : ((now === 99 || s < now) ? "miss" : "later"));
+    return `<button class="v12-pill ${st} ${s===sel?"sel":""}" onclick="v12Select(${s})" aria-label="${V12_LONG[s]}${e?" · filled":""}">${e ? vi("check","xs") : ""}${V12_LABEL[s]}</button>`;
+  }).join("");
+  const team = ME.role==="PM" || dailyPeople().length > 1;
+  const head = `<div class="v12-top"><b>Diary</b><span>${done} of 5 slots today</span>
+      <button class="v12-link" onclick="V12.day=null;go('diary')">${team ? "Team diary" : "All slots"} ${vi("chevr","xs")}</button></div>
+    <div class="v12-slots">${pills}</div>`;
+  if(sel === null) return `<div class="v-card v12-diary">${head}<div class="v12-done">${vi("check","sm")} All of today's slots are filled. Tap a slot to change it.</div></div>`;
+  const cur = v12Entry(hours, sel);
+  const text = V12.draft || (cur ? cur.text : "");
+  const tag = V12.tag !== null ? V12.tag : (cur ? cur.tag : "");
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const lang = V12_LANGS.find(l => l[0]===v12Lang()) || V12_LANGS[0];
+  return `<div class="v-card v12-diary">${head}
+    <div class="v12-q">${cur ? "Your entry for" : "What did you do"} <b>${V12_LONG[sel]}</b>${cur ? "" : "?"}</div>
+    <div class="v12-in">
+      <textarea id="v12Txt" rows="2" maxlength="2000" placeholder="${SR ? "Tap the mic and speak, or type" : "Type, or use the mic on your keyboard"}" oninput="V12.draft=this.value">${esc(text)}</textarea>
+      ${SR ? `<button class="v12-mic ${V12.rec?"on":""}" id="v12Mic" onclick="v12Mic()" aria-label="Speak">${v12MicSvg()}</button>` : ""}
+    </div>
+    <div class="v12-tags">${v12Tags().map(t => `<button class="v12-tag ${t===tag?"on":""}" onclick="v12Tag('${jsArg(t)}')">${esc(t)}</button>`).join("")}</div>
+    <div class="v12-act">
+      ${SR ? `<button class="v12-lang" onclick="v12NextLang()" aria-label="Speaking language">${lang[1]}</button>` : "<span></span>"}
+      <button class="v-btn primary" onclick="v12Save()">${cur ? "Update" : "Save"}</button>
+    </div>
+  </div>`;
+}
+function v12MicSvg(){
+  return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+}
+function v12Select(s){ v12StopMic(); V12.slot = s; V12.draft = ""; V12.tag = null; render(); }
+function v12Tag(t){ const ta = el("v12Txt"); if(ta) V12.draft = ta.value; const hours = v12Hours(), cur = v12Entry(hours, V12.slot);
+  const now = V12.tag !== null ? V12.tag : (cur ? cur.tag : ""); V12.tag = now === t ? "" : t; render(); }
+function v12NextLang(){
+  const i = V12_LANGS.findIndex(l => l[0]===v12Lang());
+  V12.lang = V12_LANGS[(i+1) % V12_LANGS.length][0];
+  try{ localStorage.setItem("pulse_diary_lang", V12.lang); }catch(e){}
+  const ta = el("v12Txt"); if(ta) V12.draft = ta.value;
+  toast("Speaking in " + ({ "en-IN":"English", "hi-IN":"Hindi", "gu-IN":"Gujarati" })[V12.lang]);
+  render();
+}
+function v12StopMic(){ if(V12.rec){ try{ V12.rec.stop(); }catch(e){} V12.rec = null; } }
+function v12Mic(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR){ toast("Use the mic on your keyboard"); return; }
+  if(V12.rec){ v12StopMic(); const b = el("v12Mic"); if(b) b.classList.remove("on"); return; }
+  const ta = el("v12Txt"); if(!ta) return;
+  const base = ta.value.trim() ? ta.value.trim() + " " : "";
+  const r = new SR();
+  r.lang = v12Lang(); r.interimResults = true; r.continuous = true;
+  r.onresult = e => {
+    let t = ""; for(let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
+    const box = el("v12Txt"); if(box){ box.value = base + t.trim(); V12.draft = box.value; }
+  };
+  r.onerror = e => {
+    if(e.error === "not-allowed" || e.error === "service-not-allowed") toast("Allow the microphone for Pulse, then try again");
+    else if(e.error === "no-speech") toast("Didn't hear anything. Tap the mic and speak");
+  };
+  r.onend = () => { if(V12.rec === r) V12.rec = null; const b = el("v12Mic"); if(b) b.classList.remove("on"); };
+  try{ r.start(); V12.rec = r; const b = el("v12Mic"); if(b) b.classList.add("on"); }
+  catch(e){ toast("Couldn't start the mic"); }
+}
+async function v12Save(){
+  if(!v12Can()) return;
+  v12StopMic();
+  const ta = el("v12Txt"), txt = ta ? ta.value.trim() : "";
+  if(!txt){ toast("Speak or type something first"); return; }
+  const s = V12.slot; if(V12_SLOTS.indexOf(s) < 0) return;
+  const hours = v12Hours(), cur = v12Entry(hours, s);
+  const tag = V12.tag !== null ? V12.tag : (cur ? cur.tag : "");
+  let rec = dailyRec(ME.id, TODAY_ISO);
+  if(!rec){ rec = { id:genId("dl"), aplId:ME.id, date:TODAY_ISO, hours:{}, comments:[], editedBy:ME.name, editedAt:TODAY_ISO }; DB.dailyLogs.push(rec); }
+  if(!rec.hours || typeof rec.hours !== "object") rec.hours = {};
+  rec.hours[String(s)] = { for:String(tag||"").slice(0,120), detail:txt.slice(0,2000) };
+  /* the slot's second hour was folded into this entry when it was shown */
+  if(cur && rec.hours[String(s+1)]) delete rec.hours[String(s+1)];
+  rec.editedBy = ME.name; rec.editedAt = TODAY_ISO;
+  V12.draft = ""; V12.tag = null; V12.slot = null;
+  await saveDB(); render();
+  toast("Saved " + V12_LONG[s]);
+}
+/* the Diary page: one day, everyone this user may see, slot by slot */
+function v12Shift(n){ const d = new Date((V12.day||TODAY_ISO)+"T12:00:00"); d.setDate(d.getDate()+n); const iso = dailyIso(d); V12.day = iso > TODAY_ISO ? TODAY_ISO : iso; render(); }
+function pageV12Diary(){
+  if(!v12Can()) return `<div class="v-calm">The diary is for the KRSF team.</div>`;
+  const day = V12.day || TODAY_ISO;
+  const ppl = dailyPeople().slice();
+  if(!ppl.some(p=>p.id===ME.id)) ppl.unshift(userById(ME.id) || ME);
+  const rows = ppl.map(p => { const r = dailyRec(p.id, day), h = (r && r.hours) || {};
+    return { p, h, n: V12_SLOTS.filter(s => v12Entry(h, s)).length }; })
+    .sort((a,b) => (b.p.id===ME.id) - (a.p.id===ME.id) || b.n - a.n || String(a.p.name).localeCompare(String(b.p.name)));
+  const past = day < TODAY_ISO, now = v12NowSlot();
+  const card = ({p, h, n}) => {
+    const slots = V12_SLOTS.map(s => { const e = v12Entry(h, s);
+      const st = e ? "" : (past || now === 99 || s < now ? "miss" : "later");
+      return `<div class="v12-row ${st}"><span class="v12-t">${V12_LABEL[s]}</span><div>${e
+        ? `${e.tag ? `<em>${esc(e.tag)}</em>` : ""}${esc(e.text)}` : (st==="miss" ? "Not filled" : "Later")}</div></div>`; }).join("");
+    return `<div class="v-card v12-person"><div class="v12-ph"><b>${esc(p.id===ME.id ? "You" : p.name)}</b><span class="${n===5?"ok":n?"":"none"}">${n} of 5</span></div>${slots}</div>`;
+  };
+  return `<div class="v-head"><div><h1>Diary</h1><p>${ppl.length>1 ? "Your team, 2 hours at a time" : "Your day, 2 hours at a time"}</p></div></div>
+    <div class="v12-day"><button class="v-iconbtn" onclick="v12Shift(-1)" aria-label="Previous day">${vi("chevr","sm")}</button>
+      <b>${day===TODAY_ISO ? "Today" : esc(dailyDateLabel(day))}</b>
+      <button class="v-iconbtn" onclick="v12Shift(1)" aria-label="Next day" ${day>=TODAY_ISO?"disabled":""}>${vi("chevr","sm")}</button></div>
+    ${rows.map(card).join("")}
+    <div style="text-align:center;margin-top:18px"><button class="v-btn ghost" onclick="go('daily')">${vi("cal","sm")} Hourly sheet and past days</button></div>`;
 }
 function v4ObjToggle(btn, key){
   V4.objOpen = V4.objOpen || {};
@@ -5682,6 +5880,7 @@ function pageV4More(){
   const myKr = myRows.filter(r=>r.month===mm && r.type==="kr");
   const rows = [
     v7InstallKind() ? v4NavRow("sparkle", "Install Pulse", "Add it to your home screen", "v7Install()") : "",
+    v12Can() ? v4NavRow("cal", "Diary", "Your day, 2 hours at a time", "V12.day=null;go('diary')") : "",
     has("daily") ? v4NavRow("cal", "Daily sheet", "Hours and daily log", "go('daily')") : "",
     has("docs") ? v4NavRow("folder", "Documents", "Agreements and files", "go('docs')") : "",
     perm ? v4NavRow("bell", "Deadline reminders", perm, "v4OpenNotifs()") : "",
@@ -5706,7 +5905,7 @@ function pageV4More(){
   </div>
   <div class="v-list" style="margin-top:12px">${rows}</div>
   ${tools ? v4Sec("Programme tools") + `<div class="v-grid c2 v-stagger">${tools}</div>` : ""}
-  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.11</div>`;
+  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.12</div>`;
 }
 
 /* V75: the entrance animation plays when a page opens, not on every
