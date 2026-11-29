@@ -75,6 +75,7 @@ const NOT_NGO_SCOPED = new Set([
   'scheduleSaveRetry',   // retry plumbing, writes whatever was already queued
   'dailySaveDay',        // the signed-in user's own day
   'dailyHomeSaveToday',  // same
+  'v12Save',             // V77.12 diary: the signed-in user's own day (aplId = ME.id)
   'dailyAddComment',     // PM commenting on a roll-up
   'saveApl','deleteApl','savePm','importBackup',  // Admin, PM only
   'saveRefFile','deleteRefFile',                  // shared reference library

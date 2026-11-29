@@ -1955,6 +1955,58 @@ button.v-obj-h{padding:16px;gap:14px}
 @keyframes v5-ripple{from{opacity:.7;transform:scale(1)}to{opacity:0;transform:scale(1.9)}}
 @media (prefers-reduced-motion:reduce){.v5-hero,.v-grp,.v5-bar i{animation:none}.v-item.leave{transition:none}}
 /* V77 overview */
+.v13-hero{position:relative;overflow:hidden;isolation:isolate;margin:2px 0 12px;border-radius:30px;padding:20px 18px 18px;background:#171029;color:#fff}
+.v13-hero::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(70% 45% at 0% 10%,rgba(124,92,240,.6),transparent 70%),radial-gradient(55% 40% at 100% 0%,rgba(255,120,90,.45),transparent 70%)}
+.v13-eyebrow{font-size:12.5px;font-weight:600;color:rgba(255,255,255,.62)}
+.v13-h{font-size:30px;line-height:1.08;font-weight:800;letter-spacing:-.8px;margin:8px 0 6px;color:#fff}
+.v13-h span{background:linear-gradient(90deg,#ffb37a,#ff6f91);-webkit-background-clip:text;background-clip:text;color:transparent}
+.v13-sub{font-size:13px;color:rgba(255,255,255,.62)}
+.v13-chips{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 0}
+.v13-chip{border:0;border-radius:99px;padding:6px 11px;font:inherit;font-size:12.5px;font-weight:600;color:rgba(255,255,255,.85);background:rgba(255,255,255,.1);cursor:pointer}
+.v13-chip b{font-weight:800;color:#fff}.v13-chip.c-late b{color:#ff8a80}.v13-chip.c-today b{color:#ffc46b}
+.v13-seg{display:flex;gap:4px;margin:14px 0 0}.v13-seg i{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.18)}.v13-seg i.f{background:#ffb37a}
+.v13-stack{position:relative;height:188px;margin-top:14px}
+.v13-card{position:absolute;inset:0;border-radius:26px;background:#fff;color:var(--v-n900);padding:18px 18px 14px;display:flex;flex-direction:column;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .35s,box-shadow .2s}
+.v13-card:nth-child(1){z-index:3}
+.v13-card:nth-child(2){z-index:2;transform:translateY(12px) scale(.95);opacity:.55;pointer-events:none}
+.v13-card:nth-child(3){z-index:1;transform:translateY(24px) scale(.9);opacity:.3;pointer-events:none}
+.v13-card:nth-child(n+2)>*{visibility:hidden}
+.v13-card.to-yes{box-shadow:0 0 0 3px #2fd08a}.v13-card.to-no{box-shadow:0 0 0 3px #ffc46b}
+.v13-top{display:flex;align-items:center;gap:8px}
+.v13-due{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:5px 10px;border-radius:99px;background:var(--v-n100);color:var(--v-n600)}
+.v13-due.late{background:#fdecea;color:var(--v-error)}.v13-due.today{background:#fff3e0;color:var(--v-warning)}
+.v13-kind{margin-left:auto;font-size:11.5px;font-weight:600;color:var(--v-n500)}
+.v13-t{font-size:19px;font-weight:750;line-height:1.28;letter-spacing:-.3px;margin:12px 0 8px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.v13-who{display:flex;gap:6px;align-items:center;font-size:13px}
+.v13-hint{margin-top:auto;display:flex;justify-content:space-between;font-size:11.5px;font-weight:600;color:var(--v-n400)}
+.v13-hint span{display:inline-flex;align-items:center;gap:2px}
+.v13-clear{height:100%;border-radius:26px;background:rgba(255,255,255,.08);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:20px}
+.v13-clear .i{width:34px;height:34px;color:#2fd08a}.v13-clear b{font-size:18px}.v13-clear span{font-size:13px;color:rgba(255,255,255,.62)}
+.v13-acts{display:flex;justify-content:center;align-items:center;gap:18px;margin-top:18px}
+.v13-b{width:56px;height:56px;border-radius:50%;border:0;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.v13-b .i{width:24px;height:24px}
+.v13-b.no{background:rgba(255,255,255,.12);color:#fff}
+.v13-b.yes{width:70px;height:70px;background:linear-gradient(135deg,#2fd08a,#16935f);color:#fff;box-shadow:0 12px 28px -8px rgba(22,147,95,.75)}
+.v13-b.yes .i{width:30px;height:30px}
+.v13-b:active{transform:scale(.94)}
+.v13-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.v13-tiles.has-add{grid-template-columns:1fr 1fr 52px}
+.v13-add{align-self:center;height:52px;border:0;border-radius:18px;background:var(--v-primary);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 8px 18px -6px rgba(91,63,192,.55)}
+.v13-add .i{width:24px;height:24px}
+.v13-add:active{transform:scale(.95)}
+.v13-tile{display:flex;align-items:center;gap:10px;text-align:left;border:0;border-radius:22px;background:var(--v-surface);padding:12px;font:inherit;color:var(--v-n900);cursor:pointer;box-shadow:0 1px 2px rgba(18,23,38,.04)}
+.v13-tile:active{transform:scale(.97)}
+.v13-ic{flex:none;width:40px;height:40px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:#efeafd;color:var(--v-primary)}
+.v13-ic.dk{background:#171029;color:#ffb37a}
+.v13-tt{display:flex;flex-direction:column;min-width:0}
+.v13-tt b{font-size:19px;font-weight:800;line-height:1.1}
+.v13-tt small{font-size:11.5px;font-weight:600;color:var(--v-n500);line-height:1.3}
+.v13-ds{display:flex;gap:3px;margin-top:5px}.v13-ds i{width:14px;height:4px;border-radius:2px;background:var(--v-n200)}.v13-ds i.f{background:var(--v-primary)}.v13-ds i.n{background:#ffb37a}
+.v13-dsheet .v12-diary{box-shadow:none;border:0;padding:0;margin:0;background:none}
+.v13-dsheet .v12-top b{display:none}
+.v13-remind{width:100%;display:flex;align-items:center;gap:8px;border:0;border-radius:16px;background:#fff3e0;color:#8a5a0b;padding:9px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;margin-bottom:0}
+.v13-remind span{flex:1;text-align:left}
+.v13-remind b{display:inline-flex;align-items:center;gap:2px;color:var(--v-primary);font-weight:700}
 .v12-day{display:flex;align-items:center;justify-content:space-between;margin:0 0 14px}
 .v12-day b{font-size:15px}
 .v12-day .v-iconbtn:first-child svg{transform:rotate(180deg)}
@@ -5074,7 +5126,146 @@ async function v7NgoImport(ngoId){
   const n = ngoById(ngoId);
   toast(fresh.length + " key result" + (fresh.length===1?"":"s") + " imported for " + (n ? n.short : "the NGO"));
 }
+/* ===== V77.13 swipe Home ===== */
+const V13 = { skip:{}, n:0, diary:false };
+function v13On(){ return !!ME && (ME.role==="APL" || ME.role==="Programme"); }
+function v13Key(x){ return x.kind+"|"+x.id; }
+function v13Queue(list){
+  let q = list.filter(x=>x.bucket==="late" || x.bucket==="today"), week = false;
+  if(!q.length){ q = list.filter(x=>x.bucket==="week"); week = true; }
+  q = q.slice().sort((a,b)=>(V13.skip[v13Key(a)]||0)-(V13.skip[v13Key(b)]||0));
+  return { q, week };
+}
+function v13Card(x){
+  const k = V4_KIND[x.kind], cls = v4DueCls(x.due);
+  const who = x.ngoId ? v4NgoTag(x.ngoId, x.sub) : `<span class="v5-me">${vi(k.ic,"xs")}${esc(x.sub)}</span>`;
+  return `<div class="v13-card" data-k="${esc(x.kind)}" data-id="${esc(x.id)}">
+    <div class="v13-top"><span class="v13-due ${cls}">${vi(cls==="late"?"alert":"clock","xs")}${v4DueLabel(x.due)}</span><span class="v13-kind">${esc(k.label)}</span></div>
+    <div class="v13-t">${esc(x.title)}</div>
+    <div class="v13-who">${who}</div>
+    <div class="v13-hint"><span>${vi("chevl","xs")} Skip</span><span>Tap for details</span><span>Done ${vi("chevr","xs")}</span></div>
+  </div>`;
+}
+function pageV13Home(){
+  const list = v4Deadlines(), c = v4Count(list);
+  const { q, week } = v13Queue(list);
+  const doneN = v4DoneToday().length;
+  const ngos = v4MyNgos(), stats = ngos.map(n=>v4NgoStats(n.id));
+  const lateNgos = stats.filter(x=>x.late).length;
+  const date = new Date().toLocaleDateString("en-IN",{ weekday:"long", day:"numeric", month:"short" });
+  const urgent = c.late + c.today;
+  const head = urgent ? `<span>${urgent} ${urgent===1?"thing":"things"}</span><br>need you now`
+    : c.week ? `<span>All clear</span><br>for today` : `<span>All clear</span><br>enjoy the calm`;
+  const sub = q.length ? (week ? "Coming up this week. Swipe right when done." : "Swipe right when done, left to skip")
+    : "Nothing due this week";
+  const segN = Math.min(10, doneN + q.length);
+  const seg = segN ? `<div class="v13-seg">${Array.from({length:segN},(_,i)=>`<i class="${i<doneN?"f":""}"></i>`).join("")}</div>` : "";
+  const chips = [["late",c.late,"overdue"],["today",c.today,"today"],["week",c.week,"this week"]].filter(p=>p[1])
+    .map(p=>`<button class="v13-chip c-${p[0]}" onclick="v4OpenNotifs('${p[0]}')"><b>${p[1]}</b> ${p[2]}</button>`).join("");
+  const stack = q.length ? q.slice(0,3).map(v13Card).join("")
+    : `<div class="v13-clear">${vi("check")}<b>You're all caught up</b><span>${doneN ? doneN+" done today. " : ""}New items show up here.</span></div>`;
+  let diary = "";
+  if(v12Can() && Array.isArray(DB.dailyLogs)){
+    const hours = v12Hours(), now = v12NowSlot();
+    const dn = V12_SLOTS.filter(s=>v12Entry(hours,s)).length;
+    const nowTxt = now>=9 && now<=17 ? V12_LABEL[now] : now===99 ? "Fill gaps" : "Starts 9 am";
+    diary = `<button class="v13-tile" onclick="v13Diary()">
+      <span class="v13-ic dk">${v12MicSvg()}</span>
+      <span class="v13-tt"><b>${dn}/5</b><small>Diary · ${esc(nowTxt)}</small>
+        <span class="v13-ds">${V12_SLOTS.map(s=>`<i class="${v12Entry(hours,s)?"f":s===now?"n":""}"></i>`).join("")}</span></span></button>`;
+  }
+  const ngoTile = `<button class="v13-tile" onclick="v13Ngos()">
+      <span class="v13-ic">${vi("building")}</span>
+      <span class="v13-tt"><b>${ngos.length}</b><small>NGOs${lateNgos ? " · "+lateNgos+" late" : ""}</small></span></button>`;
+  setTimeout(v13Bind, 0);
+  return `
+  <div class="v13-hero">
+    <div class="v13-eyebrow">${esc(date)} · ${v4Greeting()}, ${esc(v4First(ME.name))}</div>
+    <h1 class="v13-h">${head}</h1>
+    <div class="v13-sub">${sub}</div>
+    ${chips ? `<div class="v13-chips">${chips}</div>` : ""}
+    ${seg}
+    <div class="v13-stack" id="v13Stack">${stack}</div>
+    ${q.length ? `<div class="v13-acts">
+      <button class="v13-b no" onclick="v13Go(-1)" aria-label="Skip for now">${vi("clock")}</button>
+      <button class="v13-b yes" onclick="v13Go(1)" aria-label="Mark done">${vi("check")}</button>
+      <button class="v13-b no" onclick="v4OpenNotifs('late')" aria-label="See the full list">${vi("list")}</button>
+    </div>` : ""}
+  </div>
+  <div class="v13-tiles ${v7ActNgos().length ? "has-add" : ""}">${diary}${ngoTile}${v7ActNgos().length ? `<button class="v13-add" onclick="v7QuickAct()" aria-label="Add an action item for an NGO" title="Add an action item">${vi("plus")}</button>` : ""}</div>
+  ${v7InstallCard()}
+  ${v4RemindCard() ? `<button class="v13-remind" onclick="v4OpenNotifs()">${vi("bell","sm")}<span>Reminders are off on this phone</span><b>Turn on ${vi("chevr","xs")}</b></button>` : ""}`;
+}
+function v13Top(){ const st = el("v13Stack"); return st ? st.querySelector(".v13-card") : null; }
+function v13Go(dir){
+  const c = v13Top(); if(!c || c.classList.contains("gone")) return;
+  const kind = c.dataset.k, id = c.dataset.id;
+  if(dir > 0){
+    const x = v4Deadlines().find(y=>y.kind===kind && y.id===id);
+    if(!x || !v4CanComplete(x)){ c.style.transform = ""; toast("Only this NGO's lead can update it"); return; }
+  }
+  c.classList.add("gone");
+  c.style.transition = "transform .32s cubic-bezier(.2,.8,.2,1), opacity .32s";
+  c.style.transform = `translateX(${dir*120}%) rotate(${dir*14}deg)`; c.style.opacity = "0";
+  try{ if(navigator.vibrate) navigator.vibrate(dir>0 ? [8,40,14] : 10); }catch(e){}
+  setTimeout(()=>{
+    if(dir > 0){
+      const rec = v4FindItem(kind, id);
+      const was = (rec && rec.status) || (kind==="task" ? "Open" : kind==="ngokr" ? "Pending" : "");
+      v4ApplyStatus(kind, id, "Done");
+      v4Snack("Marked done", ()=>v4ApplyStatus(kind, id, was));
+    } else {
+      V13.skip[kind+"|"+id] = ++V13.n;
+      render();
+    }
+  }, 300);
+}
+function v13Bind(){
+  const c = v13Top(); if(!c || c._b) return; c._b = true;
+  let x0 = null, y0 = 0, dx = 0, moved = false;
+  c.addEventListener("pointerdown", e=>{ x0 = e.clientX; y0 = e.clientY; dx = 0; moved = false; c.style.transition = "none"; });
+  c.addEventListener("pointermove", e=>{
+    if(x0===null) return;
+    dx = e.clientX - x0;
+    if(!moved && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(e.clientY - y0)){ moved = true; try{ c.setPointerCapture(e.pointerId); }catch(_){} }
+    if(!moved) return;
+    c.style.transform = `translateX(${dx}px) rotate(${dx/22}deg)`;
+    c.classList.toggle("to-yes", dx > 60); c.classList.toggle("to-no", dx < -60);
+  });
+  const end = ()=>{
+    if(x0===null) return; x0 = null;
+    c.classList.remove("to-yes","to-no");
+    if(moved && Math.abs(dx) > 90){ v13Go(dx > 0 ? 1 : -1); return; }
+    c.style.transition = ""; c.style.transform = "";
+    if(!moved) v4OpenItem(c.dataset.k, c.dataset.id);
+  };
+  c.addEventListener("pointerup", end);
+  c.addEventListener("pointercancel", ()=>{ x0 = null; c.style.transition = ""; c.style.transform = ""; c.classList.remove("to-yes","to-no"); });
+}
+/* diary in a sheet: the card re-draws inside the sheet after every render */
+function v13DiaryHtml(){ return v12DiaryCard().replace('onclick="v12Save()"', 'onclick="v13DiarySave()"'); }
+function v13Diary(){ V13.diary = true; v4OpenSheet("Diary", `<div class="v13-dsheet">${v13DiaryHtml()}</div>`); }
+function v13DiaryRefresh(){
+  if(!V13.diary) return;
+  const sh = el("v4Sheet"), b = sh && sh.querySelector(".v13-dsheet");
+  if(!b || !V4.sheetOpen){ V13.diary = false; return; }
+  const ta = el("v12Txt"), had = ta && document.activeElement === ta;
+  b.innerHTML = v13DiaryHtml();
+  if(had){ const t = el("v12Txt"); if(t){ t.focus(); t.selectionStart = t.selectionEnd = t.value.length; } }
+}
+async function v13DiarySave(){
+  const s = V12.slot;
+  await v12Save();
+  V13.diary = false; v4CloseSheet();
+  if(s !== null && V12_LONG[s]) toast("Diary saved for " + V12_LONG[s]);
+}
+function v13Ngos(){
+  const ngos = v4MyNgos();
+  v4OpenSheet("Your NGOs", ngos.length ? `<div class="v-list">${ngos.map(n=>v4NgoCard(n).replace("onclick=\"go(", "onclick=\"v4CloseSheet();go(")).join("")}</div>`
+    : v4Empty("building","No NGOs yet","NGOs you lead will show here.","",true));
+}
 function pageV4Home(){
+  if(v13On()){ setTimeout(v13DiaryRefresh, 0); return pageV13Home(); }
   V4.homeAll = V4.homeAll || {};
   const ngos = v4MyNgos();
   if(V4.homeNgo && V4.homeNgo!=="me" && !ngos.some(n=>n.id===V4.homeNgo)) V4.homeNgo = "";
@@ -5174,7 +5365,7 @@ function v4OpenNotifs(focus){
   + (c.old ? `<div class="v-ngroup">Older, still open · ${c.old}</div>
       <div class="v-list">${list.filter(x=>x.bucket==="old").slice(0,8).map(v4DlRow).join("")}</div>
       ${c.old>8?`<button class="v-btn ghost" style="margin-top:8px" onclick="v4CloseSheet();go('myokr')">Review all in My OKRs</button>`:""}` : "");
-  v4OpenSheet("Notifications", body + `<div class="v-muted" style="font-size:11px;text-align:center;margin-top:18px">Pulse V77.12</div>`);
+  v4OpenSheet("Notifications", body + `<div class="v-muted" style="font-size:11px;text-align:center;margin-top:18px">Pulse V77.13</div>`);
   v4PushCheck();
   if(focus) setTimeout(()=>{ const g = el("v4n-"+focus); if(g) g.scrollIntoView({ behavior:"smooth", block:"start" }); }, 260);
 }
@@ -5905,7 +6096,7 @@ function pageV4More(){
   </div>
   <div class="v-list" style="margin-top:12px">${rows}</div>
   ${tools ? v4Sec("Programme tools") + `<div class="v-grid c2 v-stagger">${tools}</div>` : ""}
-  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.12</div>`;
+  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.13</div>`;
 }
 
 /* V75: the entrance animation plays when a page opens, not on every
