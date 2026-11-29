@@ -1,5 +1,16 @@
 # Changelog
 
+## V77.16 — 2026-11-29
+
+### Changed
+- Faster opening: the data downloads once instead of twice (live listeners attach before the first load; the empty-database check runs alongside it). The Excel library (860 KB) loads in the background after the app is up instead of before it.
+- Swipe Home cards show the NGO logo and full name at the top, with the type and how late it is underneath.
+- The date moved out of the dark card to make room; the card is slightly more compact.
+
+### Added
+- Filter chip in the dark card. Top choice "My OKRs" (own key results + action items). PM: then all leads or one lead. A lead: then all NGOs or one NGO. Remembered on the phone.
+- NGO row under the tiles: 4 logos (most late first) + "more", no scrolling. Tap opens the NGO.
+
 ## V77.15 — 2026-11-29
 
 ### Changed

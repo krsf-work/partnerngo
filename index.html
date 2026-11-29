@@ -16,7 +16,6 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="KRSF Pulse" />
 <!-- Inter font embedded in <style> below (no CDN) -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha512-r22gChDnGvBylk90+2e/ycr3RVrDi8DIOkIGNhJlKfuyQM4tIRAI062MaV8sfjQKYVGjOBaZBOA87z+IhZE9DA==" crossorigin="anonymous"></script>
 <!-- Firebase (compat build — exposes a global `firebase`, works without ES modules) -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha384-AQ3POAMqIhwS81FrUH95ekxqBZHeP5tG2JfEL3+7GuTtfRLWnrRh32UxwzM+//A9" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" integrity="sha384-1/m+A1jVWbD3yiK3/vtFvm1+LjK1WLpSoDY+Kaxppwn/yP9BVSgdHTNQVOjrzUO5" crossorigin="anonymous"></script>
@@ -1955,6 +1954,50 @@ button.v-obj-h{padding:16px;gap:14px}
 @keyframes v5-ripple{from{opacity:.7;transform:scale(1)}to{opacity:0;transform:scale(1.9)}}
 @media (prefers-reduced-motion:reduce){.v5-hero,.v-grp,.v5-bar i{animation:none}.v-item.leave{transition:none}}
 /* V77 overview */
+.v16-top{display:flex;align-items:center;gap:8px;min-height:30px}
+.v16-top .v13-eyebrow{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v13-chip.v16-f{flex:none;padding:5px 10px;display:inline-flex;align-items:center;gap:5px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
+.v13-chip.v16-f span{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v13-chip.v16-f.on{background:#fff;color:#171029;box-shadow:none}
+.v16-opts{display:flex;flex-direction:column;gap:2px}
+.v16-opt{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:9px 6px;border-radius:14px;font:inherit;font-size:15px;font-weight:650;color:var(--v-n900);text-align:left;cursor:pointer}
+.v16-opt.on{background:#f4f0ff}
+.v16-opt .v16-on{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v16-tick{width:22px;display:flex;color:var(--v-primary);visibility:hidden}.v16-opt.on .v16-tick{visibility:visible}
+.v16-all{background:#171029;color:#ffb37a}.v16-all .i{width:20px;height:20px}
+.v16-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:0 0 6px;padding-top:4px}
+.v16-n{min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;border:0;background:none;padding:2px 0;font:inherit;cursor:pointer}
+.v16-m{position:relative;display:block}
+.v16-m .v-mono{width:42px;height:42px;border-radius:14px;box-shadow:0 2px 8px -3px rgba(18,23,38,.25)}
+.v16-n.on .v-mono{box-shadow:0 0 0 2.5px var(--v-bg),0 0 0 4.5px var(--v-primary)}
+.v16-m i{position:absolute;top:-5px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--v-error);color:#fff;font-size:10.5px;font-style:normal;font-weight:800;line-height:18px;text-align:center;box-shadow:0 0 0 2px var(--v-bg)}
+.v16-t{max-width:100%;font-size:11px;font-weight:650;color:var(--v-n600);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v16-n:active .v-mono{transform:scale(.94)}
+.v13-hero.v13-hero{padding:16px 16px 14px}
+.v13-hero .v13-h{margin:6px 0 4px}
+.v13-hero .v13-chips{margin-top:10px}
+.v13-hero .v13-seg{margin-top:11px}
+.v13-hero .v13-stack{height:180px;margin-top:12px}
+.v13-hero .v13-acts{margin-top:14px;gap:16px}
+.v13-hero .v13-b{width:50px;height:50px}
+.v13-hero .v13-b.yes{width:62px;height:62px}
+.v13-hero .v13-b.yes .i{width:27px;height:27px}
+.v13-hero .v13-chip.v16-f{padding:4px 10px}
+.v16-opt .v16-on small{display:block;font-size:12px;font-weight:500;color:var(--v-n500);margin-top:1px}
+.v16-me{background:linear-gradient(135deg,#7c5cf0,#5b3fc0);color:#fff}.v16-me .i{width:20px;height:20px}
+.v16-sep{height:1px;background:var(--v-line);margin:6px 4px}
+.v16-more{background:var(--v-surface);color:var(--v-primary);font-size:15px;font-weight:800;box-shadow:inset 0 0 0 1.5px #d9d0f5}
+.v16-ct{display:flex;align-items:center;gap:10px}
+.v16-ct .v-mono{width:38px;height:38px;border-radius:12px;font-size:13px}
+.v16-ct .v-mono .i{width:19px;height:19px}
+.v16-cn{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}
+.v16-cn b{font-size:14.5px;font-weight:750;color:var(--v-n900);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v16-cn small{font-size:11.5px;font-weight:600;color:var(--v-n500);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v16-cn b{font-size:15.5px}
+.v16-due{display:inline-flex;align-items:center;gap:3px;font-weight:700;color:var(--v-n600)}
+.v16-due .i{width:12px;height:12px}
+.v16-due.late{color:var(--v-error)}.v16-due.today{color:var(--v-warning)}
+.v13-card .v13-t{margin:12px 0 8px}
 .v13-ic.v15-ic{background:#fff3e0;color:var(--v-warning)}
 .v15-s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .v13-tiles{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
@@ -2969,12 +3012,14 @@ async function loadDB(){
   if(cloudInit()){
     let data = null;
     try{
-      await sahkarTimeout(cloudSeedIfEmpty(), 15000);
-      data = await sahkarTimeout(cloudLoadAll(), 20000);
+      cloudListen();   // V77.16: listen first, so the load below is served from the same download
+      const got = await sahkarTimeout(Promise.all([cloudSeedIfEmpty(), cloudLoadAll()]), 20000);
+      data = got[1];
       CLOUD_OK = true;
     }catch(e){
       console.error("Cloud load failed, using offline cache", e);
       CLOUD_OK = false;
+      _unsub.forEach(fn=>{ try{fn();}catch(_){} }); _unsub = [];
     }
     if(data){
       // We have live Firebase data — coerce and migrate it regardless of cache
@@ -2994,7 +3039,6 @@ async function loadDB(){
       // both misfire on the first listener event / first save.
       DB_PARTS.forEach(p=>{ _lastSynced[p] = JSON.stringify(merged[p] ?? skeletonData()[p]); });
       cacheSave();
-      cloudListen();
       return merged;
     }
   }
@@ -5401,6 +5445,106 @@ async function v14Import(){
     V14.wb = null; v4CloseSheet();
   } finally { V14.busy = false; }
 }
+/* ===== V77.16 Home filter + NGO row ===== */
+const V16 = { f:undefined, xl:false };
+/* the Excel library (860 KB) loads after the page is up, not before it */
+function v16LoadXlsx(){
+  if(window.XLSX || V16.xl) return; V16.xl = true;
+  const s = document.createElement("script");
+  s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+  s.integrity = "sha512-r22gChDnGvBylk90+2e/ycr3RVrDi8DIOkIGNhJlKfuyQM4tIRAI062MaV8sfjQKYVGjOBaZBOA87z+IhZE9DA==";
+  s.crossOrigin = "anonymous"; s.async = true;
+  s.onerror = ()=>{ V16.xl = false; };
+  document.head.appendChild(s);
+}
+if(document.readyState === "complete") setTimeout(v16LoadXlsx, 0);
+else window.addEventListener("load", ()=>setTimeout(v16LoadXlsx, 0));
+
+function v16Key(){ return "pulse:homeFilter:" + (ME ? ME.id : ""); }
+/* Top choice: My OKRs (own key results + own action items).
+   Then PM: a partnership lead. A lead: one of their NGOs. */
+function v16Mine(x){ return x.kind==="mykr" || x.kind==="myact"; }
+function v16Opts(){
+  if(!ME || !DB) return [];
+  const me = { id:"me", name:"My OKRs", sub:"Key results + action items", mine:true };
+  if(ME.role === "PM")
+    return [me].concat((DB.users||[]).filter(u=>u && (u.role==="APL" || u.role==="Programme") && Array.isArray(u.ngoIds) && u.ngoIds.length)
+      .map(u=>({ id:"u:"+u.id, name:u.name || "Lead", ngos:new Set(u.ngoIds) })));
+  return [me].concat(v4MyNgos().map(n=>({ id:"n:"+n.id, name:n.short || n.name, ngos:new Set([n.id]), ngo:n })));
+}
+function v16Cur(){
+  if(V16.f === undefined){ try{ V16.f = localStorage.getItem(v16Key()) || null; }catch(e){ V16.f = null; } }
+  const o = V16.f ? v16Opts().find(x=>x.id===V16.f) : null;
+  if(!o) V16.f = null;
+  return o || null;
+}
+function v16Has(o, x){ return o.mine ? v16Mine(x) : !!(x.ngoId && o.ngos.has(x.ngoId)); }
+function v16Filter(list){ const o = v16Cur(); return o ? list.filter(x=>v16Has(o, x)) : list; }
+function v16Chip(){
+  if(v16Opts().length < 2) return "";
+  const o = v16Cur(), pm = ME.role === "PM";
+  const label = o ? (o.mine ? o.name : pm ? v4First(o.name) : o.name) : (pm ? "All leads" : "All NGOs");
+  const ic = o && o.mine ? "target" : pm ? "users" : "building";
+  return `<button class="v13-chip v16-f ${o ? "on" : ""}" onclick="v16Pick()">${vi(ic,"xs")}<span>${esc(label)}</span>▾</button>`;
+}
+function v16Urgent(list, o){ return list.filter(x=>(x.bucket==="late" || x.bucket==="today") && (!o || v16Has(o, x))).length; }
+function v16Pick(){
+  const pm = ME.role === "PM", list = v4Deadlines(), cur = V16.f;
+  const row = (id, icon, name, n, sub) => `<button class="v16-opt ${cur===id || (!cur && !id) ? "on" : ""}" onclick="v16Set('${jsArg(id)}')">
+      ${icon}<span class="v16-on">${esc(name)}${sub ? `<small>${esc(sub)}</small>` : ""}</span>${n ? `<span class="v-badge bad">${n}</span>` : ""}<span class="v16-tick">${vi("check","sm")}</span></button>`;
+  const opts = v16Opts(), me = opts[0];
+  const mine = row(me.id, `<div class="v-mono v16-me">${vi("target")}</div>`, me.name, v16Urgent(list, me), me.sub);
+  const all = row("", `<div class="v-mono v16-all">${vi(pm ? "users" : "building")}</div>`, pm ? "All leads" : "All NGOs", v16Urgent(list));
+  const rows = opts.slice(1).map(o=>row(o.id,
+    o.ngo ? v4Mono(o.ngo) : `<div class="v-mono mc${v4Hue(o.id)}">${esc(v4Initials(o.name))}</div>`,
+    o.name, v16Urgent(list, o))).join("");
+  v4OpenSheet("Show", `<div class="v16-opts">${mine}<div class="v16-sep"></div>${all}${rows}</div>`);
+}
+function v16Set(id){
+  V16.f = id || null;
+  try{ if(V16.f) localStorage.setItem(v16Key(), V16.f); else localStorage.removeItem(v16Key()); }catch(e){}
+  V13.skip = {};
+  v4CloseSheet(); render();
+}
+/* NGO row: up to 4 logos + "more", no scrolling; tap opens the NGO */
+function v16RowNgos(){
+  let ngos = v4MyNgos();
+  const o = v16Cur();
+  if(o && o.ngos && ME.role === "PM") ngos = ngos.filter(n=>o.ngos.has(n.id));
+  return ngos;
+}
+function v16Row(){
+  const ngos = v16RowNgos();
+  if(!ngos.length) return "";
+  const o = v16Cur(), pm = ME.role === "PM", byNgo = o && o.ngos;
+  const late = {};
+  v4Deadlines().forEach(x=>{ if(x.ngoId && x.bucket==="late") late[x.ngoId] = (late[x.ngoId]||0) + 1; });
+  /* most late first, so the NGOs that need you are the ones you see */
+  const sorted = ngos.slice().sort((a,b)=>(late[b.id]||0)-(late[a.id]||0));
+  const show = sorted.length > 5 ? sorted.slice(0,4) : sorted, more = sorted.length - show.length;
+  const btn = n => `<button class="v16-n ${byNgo && !pm && o.ngos.has(n.id) ? "on" : ""}" onclick="go('ngo2','${jsArg(n.id)}')">
+      <span class="v16-m">${v4Mono(n)}${late[n.id] ? `<i>${late[n.id]}</i>` : ""}</span><span class="v16-t">${esc(n.short || n.name)}</span></button>`;
+  return `<div class="v16-row" aria-label="NGOs">${show.map(btn).join("")}${more ? `<button class="v16-n" onclick="v16AllNgos()">
+      <span class="v16-m"><span class="v-mono v16-more">+${more}</span></span><span class="v16-t">More</span></button>` : ""}</div>`;
+}
+function v16AllNgos(){
+  const ngos = v16RowNgos(), o = v16Cur();
+  v4OpenSheet(o && o.ngos && ME.role==="PM" ? v4First(o.name)+"'s NGOs" : "All NGOs",
+    `<div class="v-list">${ngos.map(n=>v4NgoCard(n).replace('onclick="go(', 'onclick="v4CloseSheet();go(')).join("")}</div>`);
+}
+/* card: NGO logo and name on top, so it is clear whose work it is */
+const V16_KIND = { mykr:"Key result", myact:"Action item", task:"Action item", ngokr:"Key result" };
+function v16Card(x){
+  const k = V4_KIND[x.kind], cls = v4DueCls(x.due), n = x.ngoId ? ngoById(x.ngoId) : null;
+  const pic = n ? v4Mono(n) : `<div class="v-mono v16-me">${vi(k.ic)}</div>`;
+  const name = n ? (n.name || n.short || "NGO") : "My OKRs";
+  const sub = V16_KIND[x.kind] || k.label;
+  return `<div class="v13-card" data-k="${esc(x.kind)}" data-id="${esc(x.id)}">
+    <div class="v16-ct">${pic}<div class="v16-cn"><b>${esc(name)}</b><small>${esc(sub)} · <span class="v16-due ${cls}">${vi(cls==="late"?"alert":"clock","xs")}${v4DueLabel(x.due)}</span></small></div></div>
+    <div class="v13-t">${esc(x.title)}</div>
+    <div class="v13-hint"><span>${vi("chevl","xs")} Skip</span><span>Tap for details</span><span>Done ${vi("chevr","xs")}</span></div>
+  </div>`;
+}
 /* ===== V77.13 swipe Home ===== */
 const V13 = { skip:{}, n:0, diary:false };
 function v13On(){ return !!ME && (ME.role==="APL" || ME.role==="Programme" || ME.role==="PM"); }
@@ -5422,7 +5566,7 @@ function v13Card(x){
   </div>`;
 }
 function pageV13Home(){
-  const list = v4Deadlines(), c = v4Count(list);
+  const list = v16Filter(v4Deadlines()), c = v4Count(list);
   const { q, week } = v13Queue(list);
   const doneN = v4DoneToday().length;
   const ngos = v4MyNgos(), stats = ngos.map(n=>v4NgoStats(n.id));
@@ -5437,7 +5581,7 @@ function pageV13Home(){
   const seg = segN ? `<div class="v13-seg">${Array.from({length:segN},(_,i)=>`<i class="${i<doneN?"f":""}"></i>`).join("")}</div>` : "";
   const chips = [["late",c.late,"overdue"],["today",c.today,"today"],["week",c.week,"this week"]].filter(p=>p[1])
     .map(p=>`<button class="v13-chip c-${p[0]}" onclick="v4OpenNotifs('${p[0]}')"><b>${p[1]}</b> ${p[2]}</button>`).join("");
-  const stack = q.length ? q.slice(0,3).map(v13Card).join("")
+  const stack = q.length ? q.slice(0,3).map(v16Card).join("")
     : `<div class="v13-clear">${vi("check")}<b>You're all caught up</b><span>${doneN ? doneN+" done today. " : ""}New items show up here.</span></div>`;
   let diary = "";
   if(v12Can() && Array.isArray(DB.dailyLogs)){
@@ -5455,7 +5599,7 @@ function pageV13Home(){
   setTimeout(v13Bind, 0);
   return `
   <div class="v13-hero">
-    <div class="v13-eyebrow">${esc(date)} · ${v4Greeting()}, ${esc(v4First(ME.name))}</div>
+    <div class="v16-top"><div class="v13-eyebrow">${v16Chip() ? "" : esc(date)+" · "}${v4Greeting()}, ${esc(v4First(ME.name))}</div>${v16Chip()}</div>
     <h1 class="v13-h">${head}</h1>
     <div class="v13-sub">${sub}</div>
     ${chips ? `<div class="v13-chips">${chips}</div>` : ""}
@@ -5468,6 +5612,7 @@ function pageV13Home(){
     </div>` : ""}
   </div>
   <div class="v13-tiles ${v7ActNgos().length ? "has-add" : ""}">${diary}${ME.role==="PM" ? v15MoneyTile(stats) : ngoTile}${v7ActNgos().length ? `<button class="v13-add" onclick="v7QuickAct()" aria-label="Add an action item for an NGO" title="Add an action item">${vi("plus")}</button>` : ""}</div>
+  ${v16Row()}
   ${v7InstallCard()}
   ${v4RemindCard() ? `<button class="v13-remind" onclick="v4OpenNotifs()">${vi("bell","sm")}<span>Reminders are off on this phone</span><b>Turn on ${vi("chevr","xs")}</b></button>` : ""}`;
 }
@@ -5647,7 +5792,7 @@ function v4OpenNotifs(focus){
   + (c.old ? `<div class="v-ngroup">Older, still open · ${c.old}</div>
       <div class="v-list">${list.filter(x=>x.bucket==="old").slice(0,8).map(v4DlRow).join("")}</div>
       ${c.old>8?`<button class="v-btn ghost" style="margin-top:8px" onclick="v4CloseSheet();go('myokr')">Review all in My OKRs</button>`:""}` : "");
-  v4OpenSheet("Notifications", body + `<div class="v-muted" style="font-size:11px;text-align:center;margin-top:18px">Pulse V77.15</div>`);
+  v4OpenSheet("Notifications", body + `<div class="v-muted" style="font-size:11px;text-align:center;margin-top:18px">Pulse V77.16</div>`);
   v4PushCheck();
   if(focus) setTimeout(()=>{ const g = el("v4n-"+focus); if(g) g.scrollIntoView({ behavior:"smooth", block:"start" }); }, 260);
 }
@@ -6381,7 +6526,7 @@ function pageV4More(){
   </div>
   <div class="v-list" style="margin-top:12px">${rows}</div>
   ${tools ? v4Sec("Programme tools") + `<div class="v-grid c2 v-stagger">${tools}</div>` : ""}
-  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.15</div>`;
+  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.16</div>`;
 }
 
 /* V75: the entrance animation plays when a page opens, not on every
