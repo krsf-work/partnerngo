@@ -1,5 +1,16 @@
 # Changelog
 
+## V77.13 — 2026-11-29
+
+### Changed
+- New Home for partnership leads (APL and Programme): one screen, no scrolling. A dark card says how many things need you now, with tappable counts for overdue, today and this week. Below it is a stack of task cards, one at a time: swipe right (or the green button) to mark done, with Undo; swipe left (or the clock) to skip for now, which saves nothing; tap a card for its details; the list button shows everything.
+- Below the card: a Diary tile (your 5 slots; tap to speak or type in a sheet), a Your NGOs tile (how many have late items; tap for the list) and a + button to add an action.
+- When reminders are off on a phone, Home shows one slim "Turn on" line instead of the large card.
+- PM Home is unchanged.
+
+### Fixed
+- write-guards test: lists the diary save as a write to the user's own record, like the Daily sheet.
+
 ## V77.12 — 2026-11-29
 
 ### Added
