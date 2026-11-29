@@ -1,5 +1,12 @@
 # Changelog
 
+## V77.15 — 2026-11-29
+
+### Changed
+- The Program Manager now gets the swipe Home too (same cards as the leads).
+- The PM's second tile is Budget: share of budget used and debit notes waiting to pay. It opens Budget & debit notes.
+- Home tiles are a little more compact so every Home fits one phone screen.
+
 ## V77.14 — 2026-11-29
 
 ### Added

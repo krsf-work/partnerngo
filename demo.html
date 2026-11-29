@@ -1958,6 +1958,13 @@ button.v-obj-h{padding:16px;gap:14px}
 @keyframes v5-ripple{from{opacity:.7;transform:scale(1)}to{opacity:0;transform:scale(1.9)}}
 @media (prefers-reduced-motion:reduce){.v5-hero,.v-grp,.v5-bar i{animation:none}.v-item.leave{transition:none}}
 /* V77 overview */
+.v13-ic.v15-ic{background:#fff3e0;color:var(--v-warning)}
+.v15-s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v13-tiles{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.v13-tiles.has-add{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 52px}
+.v13-tiles .v13-tile{min-width:0;padding:12px 9px;gap:8px}
+.v13-tiles .v13-tile .v13-ic{width:34px;height:34px;border-radius:11px}
+.v13-tiles .v13-tt small{font-size:11px;white-space:nowrap}
 .v14-form{display:flex;flex-direction:column;gap:12px}
 .v14-form label,.v14-lab{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:650;color:var(--v-n700)}
 .v14-form input[type=password],.v14-form input[type=text],.v14-lab select,.v14-in{width:100%;height:48px;border:1px solid var(--v-line);border-radius:14px;padding:0 14px;font:inherit;font-size:16px;font-weight:500;background:var(--v-bg);color:var(--v-n900)}
@@ -5399,7 +5406,7 @@ async function v14Import(){
 }
 /* ===== V77.13 swipe Home ===== */
 const V13 = { skip:{}, n:0, diary:false };
-function v13On(){ return !!ME && (ME.role==="APL" || ME.role==="Programme"); }
+function v13On(){ return !!ME && (ME.role==="APL" || ME.role==="Programme" || ME.role==="PM"); }
 function v13Key(x){ return x.kind+"|"+x.id; }
 function v13Queue(list){
   let q = list.filter(x=>x.bucket==="late" || x.bucket==="today"), week = false;
@@ -5439,7 +5446,7 @@ function pageV13Home(){
   if(v12Can() && Array.isArray(DB.dailyLogs)){
     const hours = v12Hours(), now = v12NowSlot();
     const dn = V12_SLOTS.filter(s=>v12Entry(hours,s)).length;
-    const nowTxt = now>=9 && now<=17 ? V12_LABEL[now] : now===99 ? "Fill gaps" : "Starts 9 am";
+    const nowTxt = now>=9 && now<=17 ? V12_LABEL[now] : now===99 ? "today" : "from 9 am";
     diary = `<button class="v13-tile" onclick="v13Diary()">
       <span class="v13-ic dk">${v12MicSvg()}</span>
       <span class="v13-tt"><b>${dn}/5</b><small>Diary · ${esc(nowTxt)}</small>
@@ -5463,9 +5470,16 @@ function pageV13Home(){
       <button class="v13-b no" onclick="v4OpenNotifs('late')" aria-label="See the full list">${vi("list")}</button>
     </div>` : ""}
   </div>
-  <div class="v13-tiles ${v7ActNgos().length ? "has-add" : ""}">${diary}${ngoTile}${v7ActNgos().length ? `<button class="v13-add" onclick="v7QuickAct()" aria-label="Add an action item for an NGO" title="Add an action item">${vi("plus")}</button>` : ""}</div>
+  <div class="v13-tiles ${v7ActNgos().length ? "has-add" : ""}">${diary}${ME.role==="PM" ? v15MoneyTile(stats) : ngoTile}${v7ActNgos().length ? `<button class="v13-add" onclick="v7QuickAct()" aria-label="Add an action item for an NGO" title="Add an action item">${vi("plus")}</button>` : ""}</div>
   ${v7InstallCard()}
   ${v4RemindCard() ? `<button class="v13-remind" onclick="v4OpenNotifs()">${vi("bell","sm")}<span>Reminders are off on this phone</span><b>Turn on ${vi("chevr","xs")}</b></button>` : ""}`;
+}
+function v15MoneyTile(stats){
+  const budget = stats.reduce((s,x)=>s+x.total,0), spent = stats.reduce((s,x)=>s+x.spent,0);
+  const pend = stats.reduce((s,x)=>s+x.pending,0);
+  return `<button class="v13-tile" onclick="go('money')">
+      <span class="v13-ic v15-ic">${vi("wallet")}</span>
+      <span class="v13-tt"><b>${budget ? pct(spent,budget)+"%" : "—"}</b><small class="v15-s">used</small><small class="v15-s">${pend} to pay</small></span></button>`;
 }
 function v13Top(){ const st = el("v13Stack"); return st ? st.querySelector(".v13-card") : null; }
 function v13Go(dir){
@@ -5636,7 +5650,7 @@ function v4OpenNotifs(focus){
   + (c.old ? `<div class="v-ngroup">Older, still open · ${c.old}</div>
       <div class="v-list">${list.filter(x=>x.bucket==="old").slice(0,8).map(v4DlRow).join("")}</div>
       ${c.old>8?`<button class="v-btn ghost" style="margin-top:8px" onclick="v4CloseSheet();go('myokr')">Review all in My OKRs</button>`:""}` : "");
-  v4OpenSheet("Notifications", body + `<div class="v-muted" style="font-size:11px;text-align:center;margin-top:18px">Pulse V77.14</div>`);
+  v4OpenSheet("Notifications", body + `<div class="v-muted" style="font-size:11px;text-align:center;margin-top:18px">Pulse V77.15</div>`);
   v4PushCheck();
   if(focus) setTimeout(()=>{ const g = el("v4n-"+focus); if(g) g.scrollIntoView({ behavior:"smooth", block:"start" }); }, 260);
 }
@@ -6370,7 +6384,7 @@ function pageV4More(){
   </div>
   <div class="v-list" style="margin-top:12px">${rows}</div>
   ${tools ? v4Sec("Programme tools") + `<div class="v-grid c2 v-stagger">${tools}</div>` : ""}
-  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.14</div>`;
+  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.15</div>`;
 }
 
 /* V75: the entrance animation plays when a page opens, not on every
