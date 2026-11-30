@@ -3379,12 +3379,6 @@ function migrateDB(db){
     db.users.unshift(pm);
   }
   if(!pm.username) pm.username = "admin";
-  /* ---- FDNMS: ensure KRSF debit-note staff logins exist (single sign-in) ---- */
-  [["Accounts","Vadali Accounts Team","accounts"],["Finance","Ahmedabad Finance Authority","finance"],["Programme","Programme Team","programme"]].forEach(function(r){
-    if(!db.users.some(function(u){return u.role===r[0];})){
-      db.users.push({ id:"u_"+r[0].toLowerCase(), role:r[0], name:r[1], username:r[2], ngoIds:[], title:r[1], avatar:r[1].split(/\s+/).map(function(w){return w[0];}).join("").slice(0,2).toUpperCase() });
-    }
-  });
   /* V73: passwords live in Firebase Authentication only. Drop any left in
      the data (pre-V73 records, old backups) so they are never written back. */
   db.users.forEach(u=>{ if(u && typeof u==="object") delete u.password; });
@@ -5795,7 +5789,7 @@ function v4OpenNotifs(focus){
   + (c.old ? `<div class="v-ngroup">Older, still open · ${c.old}</div>
       <div class="v-list">${list.filter(x=>x.bucket==="old").slice(0,8).map(v4DlRow).join("")}</div>
       ${c.old>8?`<button class="v-btn ghost" style="margin-top:8px" onclick="v4CloseSheet();go('myokr')">Review all in My OKRs</button>`:""}` : "");
-  v4OpenSheet("Notifications", body + `<div class="v-muted" style="font-size:11px;text-align:center;margin-top:18px">Pulse V77.17</div>`);
+  v4OpenSheet("Notifications", body + `<div class="v-muted" style="font-size:11px;text-align:center;margin-top:18px">Pulse V77.18</div>`);
   v4PushCheck();
   if(focus) setTimeout(()=>{ const g = el("v4n-"+focus); if(g) g.scrollIntoView({ behavior:"smooth", block:"start" }); }, 260);
 }
@@ -6529,7 +6523,7 @@ function pageV4More(){
   </div>
   <div class="v-list" style="margin-top:12px">${rows}</div>
   ${tools ? v4Sec("Programme tools") + `<div class="v-grid c2 v-stagger">${tools}</div>` : ""}
-  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.17</div>`;
+  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.18</div>`;
 }
 
 /* V75: the entrance animation plays when a page opens, not on every

@@ -1,5 +1,9 @@
 # Changelog
 
+## V77.18 — 2026-11-30
+
+- Fixed: removed Accounts, Finance and Programme logins came back, because the app re-added them every time it opened.
+
 ## V77.17 — 2026-11-30
 
 - Added: the Program Manager types the password when resetting a login or adding a person. At least 8 characters; very easy ones are refused. "Make one for me" still gives a random one.
