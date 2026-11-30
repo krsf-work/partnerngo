@@ -1,5 +1,13 @@
 # Changelog
 
+## V77.20 — 2026-11-30
+
+- Added: Me > Refresh from Drive. Pulse remembers each OKR sheet's link (tracker/meta/okrLinks) and shows what is new and changed before saving.
+- Changed: Add OKRs merges instead of replacing the month. Items Done in Pulse stay Done; rows missing from the sheet are removed only if asked.
+- Added: leads' own OKRs and action items on the Program Manager's Home cards, lead filter and bell. The 9 am reminder is unchanged.
+- Fixed: changing the month in Add OKRs after a sheet was read now works.
+- Tests: drive-merge. No database rule change.
+
 ## V77.19 — 2026-11-30
 
 - Changed: smaller, lighter text on the Home cards and even spacing across the Home screen. NGO logos sit in their own box. Styling only.

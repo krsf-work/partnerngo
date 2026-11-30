@@ -1954,6 +1954,12 @@ button.v-obj-h{padding:16px;gap:14px}
 @keyframes v5-ripple{from{opacity:.7;transform:scale(1)}to{opacity:0;transform:scale(1.9)}}
 @media (prefers-reduced-motion:reduce){.v5-hero,.v-grp,.v5-bar i{animation:none}.v-item.leave{transition:none}}
 /* V77 overview */
+.v20-list{max-height:38vh;overflow-y:auto}
+.v20-add::before{content:"+ ";color:var(--v-success);font-weight:800}
+.v20-chg::before{content:"↻ ";color:var(--v-primary);font-weight:800}
+.v20-gone::before{content:"? ";color:var(--v-warning);font-weight:800}
+.tm-pv-r small{display:block;font-size:12px;color:var(--v-n500);margin-top:1px}
+.v20-rm{display:flex;align-items:center;gap:8px;margin:10px 0;font-size:13.5px;font-weight:600;color:var(--v-n700)}
 /* V77.19 Home: smaller card text, one 16px rhythm */
 .v13-hero.v13-hero.v13-hero{margin:0 0 16px;padding:16px}
 .v13-hero.v13-hero .v13-h{font-size:26px;line-height:1.15;letter-spacing:-.6px;margin:8px 0 4px}
@@ -4418,7 +4424,7 @@ function v4Count(list){
   list.forEach(x=>{ c[x.bucket] = (c[x.bucket]||0) + 1; });
   return c;
 }
-function v4UrgentCount(){ const c = v4Count(v4Deadlines()); return c.late + c.today; }
+function v4UrgentCount(){ const c = v4Count(v20All()); return c.late + c.today; }
 
 /* ---------- status vocabulary ---------- */
 const V4_MY_STATUS  = [["Done","s-done"],["In Progress","s-prog"],["Not Done","s-not"],["","s-none"]];
@@ -5203,7 +5209,7 @@ async function v7NgoRead(ngoId){
     }
     const months = [...new Set(recs.map(r=>r.month))].sort();
     const existing = (DB.mbo||[]).filter(r=>r && r.ngoId===ngoId && months.indexOf(r.month)>=0).length;
-    V7_NGO_UP = { ngoId, months, recs };
+    V7_NGO_UP = { ngoId, months, recs }; V14.acts = skippedActs;
     const byM = {}; recs.forEach(r=>{ (byM[r.month] = byM[r.month] || []).push(r); });
     out.innerHTML = `<div class="tm-pv-sum">Read <b>${recs.length} key result${recs.length===1?"":"s"}</b> for <b>${months.map(monthLong).join(", ")}</b>.</div>`
       + Object.keys(byM).sort().reverse().map(m=>`<div class="tm-pv-m">${monthLong(m)} — ${byM[m].length}</div>`
@@ -5336,7 +5342,7 @@ function v14Targets(){
 function v14AddOkr(pre){
   const tg = v14Targets();
   if(!tg.length){ toast("You can't add OKRs from this login"); return; }
-  V14.wb = null; V14.busy = false; TM_PENDING = null; V7_NGO_UP = null;
+  V14.busy = false; v20Reset();
   V14.tgt = pre && tg.some(t=>t.v===pre) ? pre : tg[0].v;
   v4OpenSheet("Add OKRs", `<div class="v14-okr" id="v14Okr"></div>`);
   v14OkrDraw();
@@ -5355,14 +5361,15 @@ function v14OkrDraw(){
        <div class="v14-hint">In Excel or Google Sheets, select the rows <b>with the heading row</b> (Objective, Key result…), copy, and paste here.</div>`;
   box.innerHTML = `
     <label class="v14-lab">Whose OKRs?
-      <select id="v14Tgt" onchange="V14.tgt=this.value;V14.wb=null;v14OkrDraw()">${tg.map(t=>`<option value="${esc(t.v)}" ${t.v===V14.tgt?"selected":""}>${esc(t.t)}</option>`).join("")}</select></label>
-    <div class="v14-how" role="tablist">${HOW.map(h=>`<button class="${V14.how===h[0]?"on":""}" onclick="V14.how='${h[0]}';V14.wb=null;v14OkrDraw()">${vi(h[1])}<span>${h[2]}</span></button>`).join("")}</div>
+      <select id="v14Tgt" onchange="V14.tgt=this.value;v20Reset();v14OkrDraw()">${tg.map(t=>`<option value="${esc(t.v)}" ${t.v===V14.tgt?"selected":""}>${esc(t.t)}</option>`).join("")}</select></label>
+    <div class="v14-how" role="tablist">${HOW.map(h=>`<button class="${V14.how===h[0]?"on":""}" onclick="V14.how='${h[0]}';v20Reset();v14OkrDraw()">${vi(h[1])}<span>${h[2]}</span></button>`).join("")}</div>
     ${inner}
     <label class="v14-lab">Month, if the sheet doesn't say
-      <select id="v7NgoMonth" onchange="if(V14.wb) v14Run(V14.wb)">${FY_MONTHS.map(m=>`<option value="${m}" ${m===TODAY_MONTH?"selected":""}>${monthLong(m)}</option>`).join("")}</select></label>
+      <select id="v7NgoMonth" onchange="if(V14.raw) v14Run(V14.raw)">${FY_MONTHS.map(m=>`<option value="${m}" ${m===TODAY_MONTH?"selected":""}>${monthLong(m)}</option>`).join("")}</select></label>
     <div id="${isNgo ? "v7NgoPrev" : "tmPreview"}" class="v14-prev"></div>
-    <button class="v-btn primary v14-wide" id="${isNgo ? "v7NgoBtn" : "tmImportBtn"}" disabled onclick="v14Import()">Add to Pulse</button>
-    <div class="v14-hint" style="text-align:center">Nothing is saved until you tap Add to Pulse.</div>`;
+    <button class="v-btn primary v14-wide" id="${isNgo ? "v7NgoBtn" : "tmImportBtn"}" disabled onclick="v14Import()">Save to Pulse</button>
+    <div class="v14-hint" style="text-align:center">Nothing is saved until you tap Save to Pulse.</div>`;
+  if(V14.how==="link") v20Prefill();
 }
 function v14Prev(html){ const p = el("v7NgoPrev") || el("tmPreview"); if(p) p.innerHTML = html; }
 function v14Btn(on){ const b = el("v7NgoBtn") || el("tmImportBtn"); if(b) b.disabled = !on; }
@@ -5374,7 +5381,8 @@ function v14SheetId(url){
 }
 async function v14ReadLink(){
   const raw = (el("v14Link")||{}).value || "";
-  v14Btn(false);
+  v14Btn(false); v20Reset();
+  const seq = V14.seq;
   if(!raw.trim()){ v14Prev(""); return; }
   const g = v14SheetId(raw);
   if(!g){ v14Prev(`<div class="tm-pv-empty">That doesn't look like a Google Sheet link. It should start with https://docs.google.com/spreadsheets/</div>`); return; }
@@ -5386,10 +5394,14 @@ async function v14ReadLink(){
     const r = await fetch(url, { credentials:"omit" });
     if(!r.ok) throw new Error("http "+r.status);
     const buf = await r.arrayBuffer();
+    if(seq!==V14.seq || !el("v14Link")) return;   // another sheet was picked meanwhile
     const head = new Uint8Array(buf.slice(0,4));
     if(!(head[0]===0x50 && head[1]===0x4b) && !(head[0]===0xd0 && head[1]===0xcf)) throw new Error("not a spreadsheet");
+    V14.src = g.kind==="sheet" ? g : null;
     v14Run(XLSX.read(buf, { type:"array" }));
   }catch(e){
+    if(seq!==V14.seq) return;
+    console.error(e);
     v14Prev(g.kind==="file"
       ? `<div class="tm-pv-empty"><b>Couldn't open that Drive file.</b><br>Excel files kept in Drive can't be read from a link. In Drive, open it and choose <b>File › Save as Google Sheets</b>, then paste that link. Or download it and use <b>Excel file</b>.</div>`
       : `<div class="tm-pv-empty"><b>Couldn't open the sheet.</b><br>In Google Sheets tap <b>Share</b>, set General access to <b>Anyone with the link</b> (Viewer), and paste the link again. Or use <b>Copy-paste</b>, which needs no sharing.</div>`);
@@ -5440,6 +5452,7 @@ function v14Sheets(wb){
 function v14Run(wb){
   const owner = V14.tgt.slice(V14.tgt.indexOf(":")+1), isNgo = V14.tgt.indexOf("ngo:")===0;
   const m = (el("v7NgoMonth")||{}).value || TODAY_MONTH;
+  V14.raw = wb;
   let sheets = v14Sheets(wb);
   let res = tmReadSheets(sheets, owner, genId("imp"), TODAY_ISO);
   if(!res.rows.length){
@@ -5454,20 +5467,197 @@ function v14Run(wb){
     }
   }
   V14.wb = wb;
-  if(isNgo){ v7NgoRead(owner); return; }
+  if(isNgo){ const q = V14.seq; v7NgoRead(owner).then(()=>{ if(q===V14.seq) v20Show(); }); return; }
   res.ownerName = tmOwnerName(owner); res.ownerId = owner;
   TM_PENDING = res;
-  v14Prev(tmPreviewHtml(res));
-  v14Btn(!!res.rows.length);
+  if(res.rows.length) v20Show(); else { v14Prev(tmPreviewHtml(res)); v14Btn(false); }
 }
 async function v14Import(){
-  const isNgo = V14.tgt.indexOf("ngo:")===0, owner = V14.tgt.slice(V14.tgt.indexOf(":")+1);
   if(V14.busy) return; V14.busy = true;
   try{
-    if(isNgo){ if(!V7_NGO_UP){ toast("Nothing to add yet"); return; } await v7NgoImport(owner); }
-    else { if(!TM_PENDING){ toast("Nothing to add yet"); return; } await tmConfirmImport(); }
+    if(!(await v20Save())) return;
     V14.wb = null; v4CloseSheet();
   } finally { V14.busy = false; }
+}
+/* ===== V77.20 refresh from Drive + leads' OKRs on the PM's Home ===== */
+/* Matching and merging are plain functions (tests/drive-merge.test.js);
+   nothing is saved without a tap. */
+function v20Norm(s){ return String(s==null?"":s).toLowerCase().replace(/[^\p{L}\p{N}\p{M}]+/gu," ").trim(); }
+function v20Alike(a, b){
+  const A = new Set(v20Norm(a).split(" ").filter(Boolean)), B = new Set(v20Norm(b).split(" ").filter(Boolean));
+  if(!A.size || !B.size) return 0;
+  let n = 0; A.forEach(w=>{ if(B.has(w)) n++; });
+  return n / Math.max(A.size, B.size);
+}
+/* numbers that differ make it a different target, never a rewording */
+function v20Nums(s){ return (v20Norm(s).match(/\d+/g)||[]).join(","); }
+function v20MergeRow(old, inc, f){
+  const base = old.sheet || null, out = Object.assign({}, old);
+  const blank = v => v==null || v==="", same = k => !!base && (base[k]||"")===(inc[k]||"");
+  ["objNum","objective",f.title].concat(f.extra).forEach(k=>{ if(!blank(inc[k])) out[k] = inc[k]; });
+  /* Done in Pulse stays Done; an empty or Pending cell never undoes anything */
+  const s = inc.status;
+  if(old.status!=="Done" && !same("status") && !blank(s) && (s!=="Pending" || blank(old.status))) out.status = s;
+  ["comment","ref"].forEach(k=>{ if(!blank(inc[k]) && !same(k) && (base || blank(old[k]))) out[k] = inc[k]; });
+  if(!blank(inc[f.due]) && !same(f.due)){
+    out[f.due] = inc[f.due];
+    f.dueMeta.forEach(k=>{ if(inc[k]!==undefined) out[k] = inc[k]; });
+  }
+  return out;
+}
+const V20_F = {
+  me:  { title:"title", due:"deadline", extra:["rank","band","timeEst","timeSpent"], dueMeta:["deadlineRaw","deadlineFixed"] },
+  ngo: { title:"kr", due:"timeline", extra:[], dueMeta:[] }
+};
+function v20Snap(inc, f){
+  const o = { status:inc.status||"", comment:inc.comment||"", ref:inc.ref||"" };
+  o[f.due] = inc[f.due]||"";
+  return o;
+}
+/* existing = this person's or NGO's saved rows for the months in the sheet */
+function v20Plan(existing, incoming, f){
+  const left = existing.slice(), pairs = [], open = [], add = [];
+  const kindOk = (a,b) => a.month===b.month && (a.type||"kr")===(b.type||"kr");
+  const take = (inc, test) => { const i = left.findIndex(o=>kindOk(o,inc) && test(o)); return i<0 ? null : left.splice(i,1)[0]; };
+  const eq = (o,inc) => v20Norm(o[f.title])===v20Norm(inc[f.title]);
+  const rest = [];
+  incoming.forEach(inc=>{
+    const o = take(inc, r=>eq(r,inc) && String(r.objNum)===String(inc.objNum));
+    if(o) pairs.push([o, inc]); else rest.push(inc);
+  });
+  rest.forEach(inc=>{ const o = take(inc, r=>eq(r,inc)); if(o) pairs.push([o, inc]); else open.push(inc); });
+  open.forEach(inc=>{
+    let best = null, score = 0;
+    left.forEach(o=>{
+      if(!kindOk(o,inc) || v20Nums(o[f.title])!==v20Nums(inc[f.title])) return;
+      const s = v20Alike(o[f.title], inc[f.title]);
+      if(s >= 0.7 && s > score){ best = o; score = s; }
+    });
+    if(best){ left.splice(left.indexOf(best),1); pairs.push([best, inc]); } else add.push(inc);
+  });
+  const change = [], same = [];
+  pairs.forEach(pr=>{
+    const o = pr[0], inc = pr[1], m = v20MergeRow(o, inc, f);
+    const diff = [f.title,"objective",f.due,"status","comment","ref"].filter(k=>String(m[k]==null?"":m[k])!==String(o[k]==null?"":o[k]));
+    m.sheet = v20Snap(inc, f);
+    (diff.length ? change : same).push({ old:o, row:m, diff:diff, kept: o.status==="Done" && inc.status!=="Done" });
+  });
+  return { add:add, change:change, same:same, gone:left };
+}
+
+/* ---------- what the sheet on screen would change ---------- */
+function v20Reset(){ V14.wb = null; V14.raw = null; V14.src = null; V14.seq = (V14.seq||0)+1; TM_PENDING = null; V7_NGO_UP = null; }
+function v20Target(){
+  const ngo = V14.tgt.indexOf("ngo:")===0;
+  return { ngo:ngo, id:V14.tgt.slice(V14.tgt.indexOf(":")+1), f: ngo ? V20_F.ngo : V20_F.me };
+}
+function v20Incoming(){
+  const t = v20Target();
+  return t.ngo ? (V7_NGO_UP && V7_NGO_UP.ngoId===t.id ? { months:V7_NGO_UP.months, rows:V7_NGO_UP.recs } : null)
+    : (TM_PENDING && TM_PENDING.ownerId===t.id && TM_PENDING.rows.length ? { months:TM_PENDING.months, rows:TM_PENDING.rows } : null);
+}
+function v20Existing(t, months){
+  const inM = r => months.indexOf(r.month)>=0;
+  return t.ngo ? (DB.mbo||[]).filter(r=>r && r.ngoId===t.id && inM(r))
+    : (DB.teamMbo||[]).filter(r=>r && r.ownerId===t.id && r.source!=="app" && inM(r));
+}
+const V20_DIFF = { title:"wording", kr:"wording", objective:"objective", deadline:"date", timeline:"date", status:"status", comment:"note", ref:"link" };
+function v20Show(){
+  const inc = v20Incoming(); if(!inc) return;
+  const t = v20Target(), f = t.f, p = v20Plan(v20Existing(t, inc.months), inc.rows, f);
+  const kept = p.change.concat(p.same).filter(x=>x.kept).length;
+  const list = (h, rows, cls) => rows.length ? `<div class="tm-pv-m">${h} · ${rows.length}</div>` + rows.map(r=>`<div class="tm-pv-r v20-${cls}">${r}</div>`).join("") : "";
+  const what = r => r.diff.map(k=>k===f.due || k==="status" ? `${V20_DIFF[k]}: ${esc(r.old[k]||"none")} → ${esc(r.row[k]||"none")}` : V20_DIFF[k]+" changed").join(", ");
+  const fl = !t.ngo && TM_PENDING.flags || [];
+  const flags = fl.length ? `<div class="tm-pv-flags"><div class="tm-pv-fh">⚠ ${fl.length} to check in the sheet</div>${fl.slice(0,6).map(x=>`<div class="tm-pv-f">${esc(x.title)}: ${esc(x.detail)}</div>`).join("")}</div>` : "";
+  const noDue = t.ngo ? 0 : inc.rows.filter(r=>!r.deadline && r.status!=="Done").length;
+  const acts = t.ngo ? (V14.acts||0) : 0;
+  v14Prev(`<div class="tm-pv-sum"><b>${p.add.length}</b> new · <b>${p.change.length}</b> changed · <b>${p.same.length}</b> same<br>${inc.months.map(monthLong).join(", ")}</div>
+    ${kept ? `<div class="tm-pv-note">${kept} ticked Done in Pulse ${kept===1?"stays":"stay"} Done.</div>` : ""}
+    <div class="v20-list">${list("New", p.add.map(r=>esc(r[f.title])), "add")}
+    ${list("Changed", p.change.map(r=>`${esc(r.row[f.title])}<small>${what(r)}</small>`), "chg")}
+    ${list("In Pulse, not in the sheet", p.gone.map(r=>esc(r[f.title])+(r.status==="Done"?"<small>Done</small>":"")), "gone")}</div>
+    ${p.gone.length ? `<label class="v20-rm"><input type="checkbox" id="v20Rm"> Also remove ${p.gone.length===1?"that 1 row":"those "+p.gone.length+" rows"} from Pulse</label>` : ""}
+    ${noDue ? `<div class="tm-pv-note">${noDue} without a date won't show on Home.</div>` : ""}
+    ${acts ? `<div class="tm-pv-note">${acts} action item${acts===1?" is":"s are"} not added. Use + on Home.</div>` : ""}
+    ${flags}
+    ${!p.add.length && !p.change.length && !p.gone.length ? `<div class="tm-pv-note">Pulse already matches the sheet.</div>` : ""}`);
+  V14.gone = p.gone.map(r=>r.id);
+  v14Btn(true);
+}
+async function v20Save(){
+  const inc = v20Incoming(), t = v20Target();
+  if(!inc){ toast("Nothing to save yet"); return false; }
+  if(t.ngo){ if(blockIfCantEditNgo(t.id)) return false; }
+  else if(!(ME.role==="PM" || (t.id===ME.id && v7CanUploadOwn()))){ toast("You can add only your own OKRs"); return false; }
+  const f = t.f, part = t.ngo ? "mbo" : "teamMbo";
+  /* worked out again here: someone may have ticked an item meanwhile */
+  const p = v20Plan(v20Existing(t, inc.months), inc.rows, f), box = el("v20Rm");
+  const rm = new Set(box && box.checked ? p.gone.map(r=>r.id).filter(id=>(V14.gone||[]).indexOf(id)>=0) : []);
+  const by = new Map(p.change.concat(p.same).map(x=>[x.old, x]));
+  const rows = (DB[part]||[]).filter(r=>!(r && rm.has(r.id))).map(r=>{
+    const x = by.get(r); return !x ? r : x.diff.length ? stampEdit(x.row) : x.row;
+  });
+  p.add.forEach(r=>rows.push(stampEdit(Object.assign(t.ngo ? { id:genId("mbo"), ngoId:t.id, isOther:false } : {}, r, { sheet:v20Snap(r, f) }))));
+  DB[part] = rows;
+  if(V14.how==="link" && V14.src){
+    if(!DB.meta) DB.meta = {};
+    if(!DB.meta.okrLinks) DB.meta.okrLinks = {};
+    DB.meta.okrLinks[v20Key(V14.tgt)] = { tgt:V14.tgt, sid:V14.src.id, month:(el("v7NgoMonth")||{}).value || TODAY_MONTH, at:TODAY_ISO, by:ME.name||"" };
+  }
+  const last = inc.months.slice().sort().pop();
+  if(t.ngo) V4.ngoMonth[t.id] = last; else if(CUR_PAGE==="myokr"){ V4.myPerson = t.id; V4.myMonth = last; V4.myView = "kr"; }
+  TM_PENDING = null; V7_NGO_UP = null;
+  const ok = await saveDB();
+  render();
+  if(ok!==false) toast(`${p.add.length} new, ${p.change.length} updated${rm.size ? ", "+rm.size+" removed" : ""}`);
+  return true;
+}
+
+/* ---------- saved sheet links ---------- */
+function v20Key(tgt){ return String(tgt).replace(/[^A-Za-z0-9_-]/g,"_"); }
+function v20Link(tgt){
+  const l = ((DB.meta||{}).okrLinks||{})[v20Key(tgt)];
+  return l && l.tgt===tgt && /^[A-Za-z0-9_-]{20,}$/.test(l.sid||"") ? l : null;
+}
+function v20Links(){ return v14Targets().map(t=>({ t:t, l:v20Link(t.v) })).filter(x=>x.l); }
+function v20Refresh(){
+  const a = v20Links();
+  v4OpenSheet("Refresh from Drive", (a.length ? `<div class="v14-hint" style="margin:0 0 10px">Tap a sheet. You see what changed before anything is saved.</div>
+    <div class="v-list">${a.map(x=>`<div class="v-row tap" role="button" tabindex="0" onclick="v20Open('${jsArg(x.t.v)}')" onkeydown="if(event.key==='Enter')this.click()">
+      <div class="v-navic">${vi("link")}</div><div class="v-row-main"><div class="v-row-t">${esc(x.t.t)}</div><div class="v-row-s">Last saved ${esc(shortDate(x.l.at))}${x.l.by ? " by "+esc(v4First(x.l.by)) : ""}</div></div>${vi("chevr","sm")}</div>`).join("")}</div>`
+    : `<div class="v-calm">No sheets linked yet. Link one once, and it will show here.</div>`)
+    + `<button class="v-btn primary v14-wide" style="margin-top:14px" onclick="v20Open('')">${vi("plus","sm")} Link a sheet</button>`);
+}
+function v20Open(tgt){ V14.how = "link"; v14AddOkr(tgt); }
+function v20Prefill(){
+  const i = el("v14Link"); if(!i || i.value) return;
+  const l = v20Link(V14.tgt); if(!l) return;
+  i.value = "https://docs.google.com/spreadsheets/d/"+l.sid+"/edit";
+  const m = el("v7NgoMonth"); if(m && FY_MONTHS.indexOf(l.month)>=0) m.value = l.month;
+  if(typeof XLSX!=="undefined"){ v14ReadLink(); return; }
+  /* the spreadsheet reader loads in the background: wait for it a little */
+  v14Prev(`<div class="tm-pv-sum">Opening the sheet…</div>`); v16LoadXlsx();
+  let n = 0; const seq = V14.seq, iv = setInterval(()=>{
+    if(seq!==V14.seq || !el("v14Link")){ clearInterval(iv); return; }
+    if(typeof XLSX!=="undefined" || ++n > 40){ clearInterval(iv); v14ReadLink(); }
+  }, 250);
+}
+
+/* ---------- leads' own OKRs on the PM's Home ---------- */
+function v20LeadItems(){
+  if(!ME || ME.role!=="PM" || !DB) return [];
+  const leads = new Map(tmLeads().filter(u=>u.id!==ME.id).map(u=>[u.id,u]));
+  return (DB.teamMbo||[]).filter(r=>r && leads.has(r.ownerId) && r.status!=="Done" && r.deadline).map(r=>{
+    const u = leads.get(r.ownerId);
+    return { kind:r.type==="kr" ? "mykr" : "myact", id:r.id, ownerId:r.ownerId, who:u.name||"Lead",
+      title:r.title || r.objective || "Untitled", sub:v4First(u.name)+" · "+monthLabel(r.month), due:r.deadline, bucket:v4Bucket(r.deadline) };
+  });
+}
+/* v4Deadlines stays "mine only": the 9 am reminder job uses it */
+function v20All(){
+  const a = v4Deadlines(), b = v20LeadItems();
+  return b.length ? a.concat(b).sort((x,y)=>x.due<y.due ? -1 : x.due>y.due ? 1 : 0) : a;
 }
 /* ===== V77.16 Home filter + NGO row ===== */
 const V16 = { f:undefined, xl:false };
@@ -5487,13 +5677,13 @@ else window.addEventListener("load", ()=>setTimeout(v16LoadXlsx, 0));
 function v16Key(){ return "pulse:homeFilter:" + (ME ? ME.id : ""); }
 /* Top choice: My OKRs (own key results + own action items).
    Then PM: a partnership lead. A lead: one of their NGOs. */
-function v16Mine(x){ return x.kind==="mykr" || x.kind==="myact"; }
+function v16Mine(x){ return (x.kind==="mykr" || x.kind==="myact") && !x.ownerId; }
 function v16Opts(){
   if(!ME || !DB) return [];
   const me = { id:"me", name:"My OKRs", sub:"Key results + action items", mine:true };
   if(ME.role === "PM")
-    return [me].concat((DB.users||[]).filter(u=>u && (u.role==="APL" || u.role==="Programme") && Array.isArray(u.ngoIds) && u.ngoIds.length)
-      .map(u=>({ id:"u:"+u.id, name:u.name || "Lead", ngos:new Set(u.ngoIds) })));
+    return [me].concat((DB.users||[]).filter(u=>u && (u.role==="APL" || u.role==="Programme") && ((Array.isArray(u.ngoIds) && u.ngoIds.length) || (DB.teamMbo||[]).some(r=>r && r.ownerId===u.id)))
+      .map(u=>({ id:"u:"+u.id, name:u.name || "Lead", ngos:new Set(Array.isArray(u.ngoIds) ? u.ngoIds : []) })));
   return [me].concat(v4MyNgos().map(n=>({ id:"n:"+n.id, name:n.short || n.name, ngos:new Set([n.id]), ngo:n })));
 }
 function v16Cur(){
@@ -5502,7 +5692,7 @@ function v16Cur(){
   if(!o) V16.f = null;
   return o || null;
 }
-function v16Has(o, x){ return o.mine ? v16Mine(x) : !!(x.ngoId && o.ngos.has(x.ngoId)); }
+function v16Has(o, x){ return o.mine ? v16Mine(x) : !!(x.ngoId && o.ngos.has(x.ngoId)) || !!(x.ownerId && o.id==="u:"+x.ownerId); }
 function v16Filter(list){ const o = v16Cur(); return o ? list.filter(x=>v16Has(o, x)) : list; }
 function v16Chip(){
   if(v16Opts().length < 2) return "";
@@ -5513,7 +5703,7 @@ function v16Chip(){
 }
 function v16Urgent(list, o){ return list.filter(x=>(x.bucket==="late" || x.bucket==="today") && (!o || v16Has(o, x))).length; }
 function v16Pick(){
-  const pm = ME.role === "PM", list = v4Deadlines(), cur = V16.f;
+  const pm = ME.role === "PM", list = v20All(), cur = V16.f;
   const row = (id, icon, name, n, sub) => `<button class="v16-opt ${cur===id || (!cur && !id) ? "on" : ""}" onclick="v16Set('${jsArg(id)}')">
       ${icon}<span class="v16-on">${esc(name)}${sub ? `<small>${esc(sub)}</small>` : ""}</span>${n ? `<span class="v-badge bad">${n}</span>` : ""}<span class="v16-tick">${vi("check","sm")}</span></button>`;
   const opts = v16Opts(), me = opts[0];
@@ -5560,9 +5750,9 @@ function v16AllNgos(){
 const V16_KIND = { mykr:"Key result", myact:"Action item", task:"Action item", ngokr:"Key result" };
 function v16Card(x){
   const k = V4_KIND[x.kind], cls = v4DueCls(x.due), n = x.ngoId ? ngoById(x.ngoId) : null;
-  const pic = n ? v4Mono(n) : `<div class="v-mono v16-me">${vi(k.ic)}</div>`;
-  const name = n ? (n.name || n.short || "NGO") : "My OKRs";
-  const sub = V16_KIND[x.kind] || k.label;
+  const pic = n ? v4Mono(n) : x.ownerId ? `<div class="v-mono mc${v4Hue("u:"+x.ownerId)}">${esc(v4Initials(x.who))}</div>` : `<div class="v-mono v16-me">${vi(k.ic)}</div>`;
+  const name = n ? (n.name || n.short || "NGO") : x.ownerId ? x.who : "My OKRs";
+  const sub = x.ownerId ? "Own "+(x.kind==="mykr" ? "OKR" : "action") : V16_KIND[x.kind] || k.label;
   return `<div class="v13-card" data-k="${esc(x.kind)}" data-id="${esc(x.id)}">
     <div class="v16-ct">${pic}<div class="v16-cn"><b>${esc(name)}</b><small>${esc(sub)} · <span class="v16-due ${cls}">${vi(cls==="late"?"alert":"clock","xs")}${v4DueLabel(x.due)}</span></small></div></div>
     <div class="v13-t">${esc(x.title)}</div>
@@ -5590,7 +5780,7 @@ function v13Card(x){
   </div>`;
 }
 function pageV13Home(){
-  const list = v16Filter(v4Deadlines()), c = v4Count(list);
+  const list = v16Filter(v20All()), c = v4Count(list);
   const { q, week } = v13Queue(list);
   const doneN = v4DoneToday().length;
   const ngos = v4MyNgos(), stats = ngos.map(n=>v4NgoStats(n.id));
@@ -5652,7 +5842,7 @@ function v13Go(dir){
   const c = v13Top(); if(!c || c.classList.contains("gone")) return;
   const kind = c.dataset.k, id = c.dataset.id;
   if(dir > 0){
-    const x = v4Deadlines().find(y=>y.kind===kind && y.id===id);
+    const x = v20All().find(y=>y.kind===kind && y.id===id);
     if(!x || !v4CanComplete(x)){ c.style.transform = ""; toast("Only this NGO's lead can update it"); return; }
   }
   c.classList.add("gone");
@@ -5792,7 +5982,7 @@ function pageV4Home(){
 
 /* ---------- notifications panel ---------- */
 function v4OpenNotifs(focus){
-  const list = v4Deadlines(), c = v4Count(list);
+  const list = v20All(), c = v4Count(list);
   const groups = [["late","Overdue"],["today","Due today"],["week","This week"],["later","Later"]];
   let perm = "";
   if("Notification" in window){
@@ -5816,7 +6006,7 @@ function v4OpenNotifs(focus){
   + (c.old ? `<div class="v-ngroup">Older, still open · ${c.old}</div>
       <div class="v-list">${list.filter(x=>x.bucket==="old").slice(0,8).map(v4DlRow).join("")}</div>
       ${c.old>8?`<button class="v-btn ghost" style="margin-top:8px" onclick="v4CloseSheet();go('myokr')">Review all in My OKRs</button>`:""}` : "");
-  v4OpenSheet("Notifications", body + `<div class="v-muted" style="font-size:11px;text-align:center;margin-top:18px">Pulse V77.19</div>`);
+  v4OpenSheet("Notifications", body + `<div class="v-muted" style="font-size:11px;text-align:center;margin-top:18px">Pulse V77.20</div>`);
   v4PushCheck();
   if(focus) setTimeout(()=>{ const g = el("v4n-"+focus); if(g) g.scrollIntoView({ behavior:"smooth", block:"start" }); }, 260);
 }
@@ -6524,6 +6714,7 @@ function pageV4More(){
     v7InstallKind() ? v4NavRow("sparkle", "Install Pulse", "Add it to your home screen", "v7Install()") : "",
     v12Can() ? v4NavRow("cal", "Diary", "Your day, 2 hours at a time", "V12.day=null;go('diary')") : "",
     v14Targets().length ? v4NavRow("upload", "Add OKRs", "Paste a sheet link, an Excel file or rows", "v14AddOkr()") : "",
+    v14Targets().length ? v4NavRow("link", "Refresh from Drive", "Bring in changes from your linked sheets", "v20Refresh()") : "",
     v4NavRow("key", "Change password", "Choose a new password", "v14ChangePw()"),
     pm ? v4NavRow("users", "Reset a password", "For anyone in the team or an NGO", "v14Logins()") : "",
     has("daily") ? v4NavRow("cal", "Daily sheet", "Hours and daily log", "go('daily')") : "",
@@ -6550,7 +6741,7 @@ function pageV4More(){
   </div>
   <div class="v-list" style="margin-top:12px">${rows}</div>
   ${tools ? v4Sec("Programme tools") + `<div class="v-grid c2 v-stagger">${tools}</div>` : ""}
-  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.19</div>`;
+  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.20</div>`;
 }
 
 /* V75: the entrance animation plays when a page opens, not on every
