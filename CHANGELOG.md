@@ -1,5 +1,11 @@
 # Changelog
 
+## V77.22 — 2026-11-30
+
+- Added: one Refresh button on Home fetches and saves every linked OKR sheet, then shows what changed, with Undo. It never removes a row and never undoes a Done.
+- Changed: Me > Refresh from Drive is now Me > Linked sheets.
+- Fixed (V77.21, released here): a pasted sheet link is kept on the phone until saved; Drive links and /u/0/ links are remembered; changing the person keeps the link.
+
 ## V77.20 — 2026-11-30
 
 - Added: Me > Refresh from Drive. Pulse remembers each OKR sheet's link (tracker/meta/okrLinks) and shows what is new and changed before saving.

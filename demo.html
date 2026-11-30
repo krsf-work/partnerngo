@@ -1957,6 +1957,12 @@ button.v-obj-h{padding:16px;gap:14px}
 @keyframes v5-ripple{from{opacity:.7;transform:scale(1)}to{opacity:0;transform:scale(1.9)}}
 @media (prefers-reduced-motion:reduce){.v5-hero,.v-grp,.v5-bar i{animation:none}.v-item.leave{transition:none}}
 /* V77 overview */
+.v22-btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 13px;border:0;border-radius:99px;background:var(--v-surface);color:var(--v-primary);font:inherit;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 1px 3px rgba(18,23,38,.1)}
+.v22-btn .i{width:17px;height:17px}.v22-btn:disabled{opacity:.75}
+.v22-btn.spin .i{animation:v22spin 1s linear infinite}
+@keyframes v22spin{to{transform:rotate(360deg)}}
+.v22-acts{display:flex;gap:10px;margin-top:16px}.v22-acts .v-btn{flex:1;height:46px;justify-content:center}
+.v21-warn{margin:8px 0;padding:10px 12px;border-radius:12px;background:#fff3e0;color:#8a5a0b;font-size:13px}
 .v20-list{max-height:38vh;overflow-y:auto}
 .v20-add::before{content:"+ ";color:var(--v-success);font-weight:800}
 .v20-chg::before{content:"↻ ";color:var(--v-primary);font-weight:800}
@@ -2278,6 +2284,7 @@ textarea.v7-qa-in{resize:vertical;min-height:84px}
         <button class="v-appbar-back" id="v4Back" onclick="v4Back()" aria-label="Back"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
         <div class="v-appbar-title" id="v4Title">Pulse</div>
         <div class="v-appbar-actions">
+          <button class="v22-btn" id="v22Btn" style="display:none" onclick="v22Refresh()" aria-label="Refresh OKRs from Drive"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4L3 9.5"/><path d="M3 4v5.5h5.5"/><path d="M4 13a8 8 0 0 0 14.3 4l2.7-2.5"/><path d="M21 20v-5.5h-5.5"/></svg><span>Refresh</span></button>
           <button class="v-iconbtn" id="v4Bell" onclick="v4OpenNotifs()" aria-label="Notifications"><svg class="i" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="v-dot" id="v4BellDot" hidden></span></button>
           <button class="v-iconbtn v-only-m" onclick="go('more')" aria-label="Account"><span class="v-avatar" id="v4Av"></span></button>
         </div>
@@ -4653,6 +4660,7 @@ function v4AfterRender(){
     dot.hidden = !n; dot.textContent = n > 99 ? "99+" : String(n);
     if(n && was !== dot.textContent){ dot.classList.remove("pop"); void dot.offsetWidth; dot.classList.add("pop"); }
   }
+  v22Sync();
   const bell = el("v4Bell"); if(bell) bell.style.display = v4IsTeam() ? "" : "none";
   v4BuildTabbar(navItems());
 }
@@ -5364,7 +5372,7 @@ function v14OkrDraw(){
        <div class="v14-hint">In Excel or Google Sheets, select the rows <b>with the heading row</b> (Objective, Key result…), copy, and paste here.</div>`;
   box.innerHTML = `
     <label class="v14-lab">Whose OKRs?
-      <select id="v14Tgt" onchange="V14.tgt=this.value;v20Reset();v14OkrDraw()">${tg.map(t=>`<option value="${esc(t.v)}" ${t.v===V14.tgt?"selected":""}>${esc(t.t)}</option>`).join("")}</select></label>
+      <select id="v14Tgt" onchange="v21Switch(this.value)">${tg.map(t=>`<option value="${esc(t.v)}" ${t.v===V14.tgt?"selected":""}>${esc(t.t)}</option>`).join("")}</select></label>
     <div class="v14-how" role="tablist">${HOW.map(h=>`<button class="${V14.how===h[0]?"on":""}" onclick="V14.how='${h[0]}';v20Reset();v14OkrDraw()">${vi(h[1])}<span>${h[2]}</span></button>`).join("")}</div>
     ${inner}
     <label class="v14-lab">Month, if the sheet doesn't say
@@ -5378,8 +5386,8 @@ function v14Prev(html){ const p = el("v7NgoPrev") || el("tmPreview"); if(p) p.in
 function v14Btn(on){ const b = el("v7NgoBtn") || el("tmImportBtn"); if(b) b.disabled = !on; }
 function v14SheetId(url){
   const s = String(url||"").trim();
-  let m = s.match(/docs\.google\.com\/spreadsheets\/d\/([A-Za-z0-9_-]{20,})/); if(m) return { kind:"sheet", id:m[1] };
-  m = s.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([A-Za-z0-9_-]{20,})/); if(m) return { kind:"file", id:m[1] };
+  let m = s.match(/docs\.google\.com\/(?:a\/[^\/]+\/)?spreadsheets\/(?:u\/\d+\/)?d\/([A-Za-z0-9_-]{20,})/); if(m) return { kind:"sheet", id:m[1] };
+  m = s.match(/drive\.google\.com\/(?:file\/(?:u\/\d+\/)?d\/|open\?(?:[^#]*&)?id=|uc\?(?:[^#]*&)?id=)([A-Za-z0-9_-]{20,})/); if(m) return { kind:"file", id:m[1] };
   return null;
 }
 async function v14ReadLink(){
@@ -5391,22 +5399,17 @@ async function v14ReadLink(){
   if(!g){ v14Prev(`<div class="tm-pv-empty">That doesn't look like a Google Sheet link. It should start with https://docs.google.com/spreadsheets/</div>`); return; }
   if(typeof XLSX === "undefined"){ v14Prev(`<div class="tm-pv-empty">The spreadsheet reader didn't load. Check your connection and try again.</div>`); return; }
   v14Prev(`<div class="tm-pv-sum">Opening the sheet…</div>`);
-  const url = g.kind==="sheet" ? "https://docs.google.com/spreadsheets/d/"+g.id+"/export?format=xlsx"
-                               : "https://drive.google.com/uc?export=download&id="+g.id;
+  { const l = v20Link(V14.tgt); v21Put(V14.tgt, l && l.sid===g.id ? "" : g.id); }
   try{
-    const r = await fetch(url, { credentials:"omit" });
-    if(!r.ok) throw new Error("http "+r.status);
-    const buf = await r.arrayBuffer();
+    const buf = await v21Fetch(g.id);
     if(seq!==V14.seq || !el("v14Link")) return;   // another sheet was picked meanwhile
-    const head = new Uint8Array(buf.slice(0,4));
-    if(!(head[0]===0x50 && head[1]===0x4b) && !(head[0]===0xd0 && head[1]===0xcf)) throw new Error("not a spreadsheet");
-    V14.src = g.kind==="sheet" ? g : null;
+    V14.src = g;
     v14Run(XLSX.read(buf, { type:"array" }));
   }catch(e){
     if(seq!==V14.seq) return;
     console.error(e);
     v14Prev(g.kind==="file"
-      ? `<div class="tm-pv-empty"><b>Couldn't open that Drive file.</b><br>Excel files kept in Drive can't be read from a link. In Drive, open it and choose <b>File › Save as Google Sheets</b>, then paste that link. Or download it and use <b>Excel file</b>.</div>`
+      ? `<div class="tm-pv-empty"><b>Couldn't open that Drive file.</b><br>In Drive tap <b>Share</b> and set General access to <b>Anyone with the link</b>. If it is an Excel file and still won't open, open it and choose <b>File › Save as Google Sheets</b>, then paste that link. Or download it and use <b>Excel file</b>.</div>`
       : `<div class="tm-pv-empty"><b>Couldn't open the sheet.</b><br>In Google Sheets tap <b>Share</b>, set General access to <b>Anyone with the link</b> (Viewer), and paste the link again. Or use <b>Copy-paste</b>, which needs no sharing.</div>`);
   }
 }
@@ -5576,6 +5579,7 @@ function v20Show(){
   const noDue = t.ngo ? 0 : inc.rows.filter(r=>!r.deadline && r.status!=="Done").length;
   const acts = t.ngo ? (V14.acts||0) : 0;
   v14Prev(`<div class="tm-pv-sum"><b>${p.add.length}</b> new · <b>${p.change.length}</b> changed · <b>${p.same.length}</b> same<br>${inc.months.map(monthLong).join(", ")}</div>
+    ${v21Draft(V14.tgt) && V14.how==="link" ? `<div class="v21-warn">Link not saved yet. Tap <b>Save to Pulse</b> below to keep it.</div>` : ""}
     ${kept ? `<div class="tm-pv-note">${kept} ticked Done in Pulse ${kept===1?"stays":"stay"} Done.</div>` : ""}
     <div class="v20-list">${list("New", p.add.map(r=>esc(r[f.title])), "add")}
     ${list("Changed", p.change.map(r=>`${esc(r.row[f.title])}<small>${what(r)}</small>`), "chg")}
@@ -5608,12 +5612,14 @@ async function v20Save(){
     if(!DB.meta.okrLinks) DB.meta.okrLinks = {};
     DB.meta.okrLinks[v20Key(V14.tgt)] = { tgt:V14.tgt, sid:V14.src.id, month:(el("v7NgoMonth")||{}).value || TODAY_MONTH, at:TODAY_ISO, by:ME.name||"" };
   }
+  const linked = V14.how==="link" && !!V14.src, tgt0 = V14.tgt;
   const last = inc.months.slice().sort().pop();
   if(t.ngo) V4.ngoMonth[t.id] = last; else if(CUR_PAGE==="myokr"){ V4.myPerson = t.id; V4.myMonth = last; V4.myView = "kr"; }
   TM_PENDING = null; V7_NGO_UP = null;
   const ok = await saveDB();
   render();
-  if(ok!==false) toast(`${p.add.length} new, ${p.change.length} updated${rm.size ? ", "+rm.size+" removed" : ""}`);
+  if(ok!==false){ if(linked) v21Put(tgt0, "");
+    toast(`${p.add.length} new, ${p.change.length} updated${rm.size ? ", "+rm.size+" removed" : ""}${linked ? ". Link saved" : ""}`); }
   return true;
 }
 
@@ -5623,21 +5629,21 @@ function v20Link(tgt){
   const l = ((DB.meta||{}).okrLinks||{})[v20Key(tgt)];
   return l && l.tgt===tgt && /^[A-Za-z0-9_-]{20,}$/.test(l.sid||"") ? l : null;
 }
-function v20Links(){ return v14Targets().map(t=>({ t:t, l:v20Link(t.v) })).filter(x=>x.l); }
+function v20Links(){ return v14Targets().map(t=>({ t:t, l:v20Link(t.v), d:v21Draft(t.v) })).filter(x=>x.l || x.d); }
 function v20Refresh(){
   const a = v20Links();
-  v4OpenSheet("Refresh from Drive", (a.length ? `<div class="v14-hint" style="margin:0 0 10px">Tap a sheet. You see what changed before anything is saved.</div>
+  v4OpenSheet("Linked sheets", (a.length ? `<div class="v14-hint" style="margin:0 0 10px">Refresh on Home updates all of these. Tap one to check or change it.</div>
     <div class="v-list">${a.map(x=>`<div class="v-row tap" role="button" tabindex="0" onclick="v20Open('${jsArg(x.t.v)}')" onkeydown="if(event.key==='Enter')this.click()">
-      <div class="v-navic">${vi("link")}</div><div class="v-row-main"><div class="v-row-t">${esc(x.t.t)}</div><div class="v-row-s">Last saved ${esc(shortDate(x.l.at))}${x.l.by ? " by "+esc(v4First(x.l.by)) : ""}</div></div>${vi("chevr","sm")}</div>`).join("")}</div>`
-    : `<div class="v-calm">No sheets linked yet. Link one once, and it will show here.</div>`)
+      <div class="v-navic">${vi("link")}</div><div class="v-row-main"><div class="v-row-t">${esc(x.t.t)}</div><div class="v-row-s">${x.d ? "Not saved yet. Tap to finish" : "Last saved "+esc(shortDate(x.l.at))+(x.l.by ? " by "+esc(v4First(x.l.by)) : "")}</div></div>${vi("chevr","sm")}</div>`).join("")}</div>`
+    : `<div class="v-calm">No sheets linked yet. Link each sheet once. After that, Refresh on Home does the rest.</div>`)
     + `<button class="v-btn primary v14-wide" style="margin-top:14px" onclick="v20Open('')">${vi("plus","sm")} Link a sheet</button>`);
 }
 function v20Open(tgt){ V14.how = "link"; v14AddOkr(tgt); }
 function v20Prefill(){
   const i = el("v14Link"); if(!i || i.value) return;
-  const l = v20Link(V14.tgt); if(!l) return;
-  i.value = "https://docs.google.com/spreadsheets/d/"+l.sid+"/edit";
-  const m = el("v7NgoMonth"); if(m && FY_MONTHS.indexOf(l.month)>=0) m.value = l.month;
+  const d = v21Draft(V14.tgt), l = v20Link(V14.tgt); if(!l && !d) return;
+  i.value = v21Url(d || l.sid);
+  const m = el("v7NgoMonth"); if(m && l && FY_MONTHS.indexOf(l.month)>=0) m.value = l.month;
   if(typeof XLSX!=="undefined"){ v14ReadLink(); return; }
   /* the spreadsheet reader loads in the background: wait for it a little */
   v14Prev(`<div class="tm-pv-sum">Opening the sheet…</div>`); v16LoadXlsx();
@@ -5661,6 +5667,171 @@ function v20LeadItems(){
 function v20All(){
   const a = v4Deadlines(), b = v20LeadItems();
   return b.length ? a.concat(b).sort((x,y)=>x.due<y.due ? -1 : x.due>y.due ? 1 : 0) : a;
+}
+/* ===== V77.21 a pasted sheet link is not lost =====
+   Until it is saved to Pulse, the link is kept on this phone only, per
+   person signed in and per sheet owner. */
+function v21Key(){ return "pulse:okrLinkDraft:" + (ME ? ME.id : ""); }
+function v21Drafts(){
+  try{ const o = JSON.parse(localStorage.getItem(v21Key()) || "{}"); return o && typeof o==="object" ? o : {}; }catch(e){ return {}; }
+}
+function v21Put(tgt, sid){
+  const o = v21Drafts();
+  if(sid) o[tgt] = sid; else delete o[tgt];
+  try{ localStorage.setItem(v21Key(), JSON.stringify(o)); }catch(e){}
+}
+function v21Draft(tgt){ const s = v21Drafts()[tgt]; return /^[A-Za-z0-9_-]{20,}$/.test(s||"") ? s : ""; }
+function v21Url(sid){ return "https://docs.google.com/spreadsheets/d/"+sid+"/edit"; }
+/* changing "Whose OKRs?" keeps the link just pasted, unless that person
+   already has one */
+function v21Switch(tgt){
+  const g = v14SheetId((el("v14Link")||{}).value || ""), from = V14.tgt, saved = v20Link(from);
+  const carry = V14.how==="link" && g && !(saved && saved.sid===g.id) ? g.id : "";
+  V14.tgt = tgt; v20Reset();
+  if(carry && !v20Link(tgt)){ v21Put(from, ""); v21Put(tgt, carry); }
+  v14OkrDraw();
+}
+/* a Drive link can be a Google Sheet or an Excel file: try both ways */
+async function v21Fetch(id){
+  const urls = ["https://docs.google.com/spreadsheets/d/"+id+"/export?format=xlsx", "https://drive.google.com/uc?export=download&id="+id];
+  let err = null;
+  for(const u of urls){
+    try{
+      const r = await fetch(u, { credentials:"omit" });
+      if(!r.ok) throw new Error("http "+r.status);
+      const buf = await r.arrayBuffer(), h = new Uint8Array(buf.slice(0,4));
+      if(!(h[0]===0x50 && h[1]===0x4b) && !(h[0]===0xd0 && h[1]===0xcf)) throw new Error("not a spreadsheet");
+      return buf;
+    }catch(e){ err = e; }
+  }
+  throw err;
+}
+/* ===== V77.22 one-tap refresh from Drive =====
+   Fetches every linked sheet this person may edit and merges it by the
+   V77.20 rules: Done stays Done, and nothing is ever removed. */
+const V22 = { busy:false, undo:null, note:[] };
+function v22Show(){ return !!ME && !!DB && v4IsTeam() && CUR_PAGE==="home" && v14Targets().length > 0; }
+function v22Sync(){
+  const b = el("v22Btn"); if(!b) return;
+  b.style.display = v22Show() ? "" : "none";
+  b.classList.toggle("spin", V22.busy); b.disabled = V22.busy;
+  const t = b.querySelector("span"); if(t) t.textContent = V22.busy ? "Refreshing" : "Refresh";
+}
+/* workbook -> rows, no screen involved */
+function v22Parse(wb, tgt, month){
+  const ngo = tgt.indexOf("ngo:")===0, id = tgt.slice(tgt.indexOf(":")+1);
+  const sheets = v14Sheets(wb);
+  let res = tmReadSheets(sheets, id, genId("imp"), TODAY_ISO);
+  if(!res.rows.length){
+    const FULL = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+    const head = "MBO - " + FULL[+month.slice(5,7)-1] + " " + month.slice(0,4);
+    res = tmReadSheets(sheets.map(sh=>({ name: tmSheetKind(sh.name) ? sh.name : "MBO", cells: [[head], []].concat(sh.cells) })), id, genId("imp"), TODAY_ISO);
+  }
+  if(!ngo) return { rows:res.rows, months:res.months };
+  const recs = res.rows.filter(r=>r.type==="kr").map(r=>({ month:r.month, objNum: parseInt(r.objNum)||1,
+    objective: r.objective || "(untitled objective)", kr: r.title || "(untitled key result)",
+    timeline: r.deadline || r.deadlineRaw || "", status: v7MboStatus(r.status), comment: r.comment || "", ref: r.ref || "" }));
+  if(!recs.length && wb.SheetNames.length){
+    XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval:"" }).forEach(r=>{
+      const objective = String(pickCol(r,["objective","goal"])).trim();
+      const kr = String(pickCol(r,["keyresult","kr","activity","result"])).trim();
+      if(!objective && !kr) return;
+      let m = String(pickCol(r,["month"])).trim();
+      if(!/^\d{4}-\d{2}$/.test(m)) m = month;
+      recs.push({ month:m, objNum: parseInt(pickCol(r,["objectiveno","objno","objnum","no"]))||1,
+        objective: objective || "(untitled objective)", kr: kr || "(untitled key result)",
+        timeline: String(pickCol(r,["timeline","targetdate","duedate","deadline"])).trim(),
+        status: v7MboStatus(tmNormStatus(pickCol(r,["status"]))),
+        comment: String(pickCol(r,["comment","remark","note"])).trim(), ref: String(pickCol(r,["reference","ref","link"])).trim() });
+    });
+  }
+  return { rows:recs, months:[...new Set(recs.map(r=>r.month))].sort() };
+}
+/* merge into DB (not saved yet); says what it did so it can be undone */
+function v22Apply(tgt, inc){
+  const ngo = tgt.indexOf("ngo:")===0, id = tgt.slice(tgt.indexOf(":")+1), part = ngo ? "mbo" : "teamMbo";
+  if(ngo ? !canEditNgo(id) : !(ME.role==="PM" || (id===ME.id && v7CanUploadOwn()))) return null;
+  const t = { ngo:ngo, id:id, f: ngo ? V20_F.ngo : V20_F.me }, f = t.f;
+  const p = v20Plan(v20Existing(t, inc.months), inc.rows, f);
+  const by = new Map(p.change.concat(p.same).map(x=>[x.old, x])), log = [];
+  const rows = (DB[part]||[]).map(r=>{
+    const x = by.get(r); if(!x) return r;
+    const now = x.diff.length ? stampEdit(x.row) : x.row;
+    if(x.diff.length) log.push({ part:part, id:r.id, was:jsonClone(r), now:stableJson(now) });
+    return now;
+  });
+  p.add.forEach(r=>{
+    const n = stampEdit(Object.assign(ngo ? { id:genId("mbo"), ngoId:id, isOther:false } : {}, r, { sheet:v20Snap(r, f) }));
+    rows.push(n); log.push({ part:part, id:n.id, was:null, now:stableJson(n) });
+  });
+  DB[part] = rows;
+  return { add:p.add.length, change:p.change.length, gone:p.gone.length, log:log };
+}
+async function v22Refresh(){
+  if(V22.busy || !ME || !v14Targets().length) return;
+  const all = v20Links(), links = all.filter(x=>x.l);
+  if(!links.length){ v20Refresh(); return; }
+  if(!CLOUD_OK && !window.sahkarDemoBoot){ toast("You're offline. Connect and try again."); return; }
+  const me = ME.id; V22.busy = true; v22Sync();
+  const out = [];
+  try{
+    v16LoadXlsx();
+    for(let i = 0; i < 60 && typeof XLSX==="undefined"; i++) await new Promise(r=>setTimeout(r,250));
+    if(typeof XLSX==="undefined"){ toast("The spreadsheet reader didn't load. Check your connection and try again."); return; }
+    const got = await Promise.all(links.map(async x=>{
+      try{ return { x:x, wb: XLSX.read(await sahkarTimeout(v21Fetch(x.l.sid), 25000), { type:"array" }) }; }
+      catch(e){ console.error("refresh", e); return { x:x, err:"Couldn't open it. Check it's shared as Anyone with the link." }; }
+    }));
+    if(!ME || ME.id!==me) return;                         // signed out meanwhile
+    let log = [];
+    got.forEach(g=>{
+      const o = { name:g.x.t.t, tgt:g.x.t.v, err:g.err||"" };
+      out.push(o); if(o.err) return;
+      /* asked again now: the assignment can change while sheets download */
+      if(o.tgt.indexOf("ngo:")===0 && !canEditNgo(o.tgt.slice(4))){ o.err = "You can't edit these OKRs."; return; }
+      try{
+        const inc = v22Parse(g.wb, o.tgt, FY_MONTHS.indexOf(g.x.l.month)>=0 ? g.x.l.month : TODAY_MONTH);
+        if(!inc.rows.length){ o.err = "No OKRs found in the sheet."; return; }
+        const r = v22Apply(o.tgt, inc);
+        if(!r){ o.err = "You can't edit these OKRs."; return; }
+        Object.assign(o, r); log = log.concat(r.log);
+        const l = v20Link(o.tgt); if(l && l.sid===g.x.l.sid){ l.at = TODAY_ISO; l.by = ME.name||""; }
+      }catch(e){ console.error("refresh", e); o.err = "Couldn't read this sheet."; }
+    });
+    const ok = out.every(o=>o.err) ? true : await saveDB();
+    V22.undo = log.length ? { me:me, log:log } : null;
+    v22Result(out, ok!==false, all.filter(x=>x.d).length);
+  }catch(e){ console.error(e); toast("Couldn't refresh. Try again."); }
+  finally{ V22.busy = false; if(ME) render(); v22Sync(); }
+}
+function v22Result(out, saved, drafts){
+  const n = k => out.reduce((s,o)=>s+(o[k]||0),0), add = n("add"), chg = n("change"), bad = out.filter(o=>o.err);
+  if(saved && !add && !chg && !bad.length && !drafts){ toast("Everything is up to date"); return; }
+  const row = o => `<div class="v-row"><div class="v-navic">${vi(o.err ? "alert" : "check")}</div><div class="v-row-main"><div class="v-row-t">${esc(o.name)}</div>
+    <div class="v-row-s">${o.err ? esc(o.err) : (o.add||o.change ? `${o.add} new, ${o.change} updated` : "No changes") + (o.gone ? ` · ${o.gone} only in Pulse, kept` : "")}</div></div>
+    ${o.err ? `<button class="v-btn sm" onclick="v20Open('${jsArg(o.tgt)}')">Open</button>` : ""}</div>`;
+  v4OpenSheet(!saved ? "Not saved online yet" : add||chg ? `${add} new, ${chg} updated` : bad.length ? "Some sheets need a look" : "Up to date",
+    (!saved ? `<div class="v21-warn">No connection. The changes are on this phone and will be sent automatically.</div>` : "")
+    + `<div class="v-list">${bad.concat(out.filter(o=>!o.err)).map(row).join("")}</div>`
+    + (drafts ? `<div class="v21-warn">${drafts} pasted link${drafts===1?"":"s"} not saved yet. <button class="v-btn sm" onclick="v20Refresh()">Finish</button></div>` : "")
+    + `<div class="v22-acts">${V22.undo ? `<button class="v-btn" onclick="v22Undo()">Undo</button>` : ""}<button class="v-btn primary" onclick="v4CloseSheet()">Done</button></div>`);
+}
+/* puts back only what the refresh changed and nobody has touched since */
+async function v22Undo(){
+  const u = V22.undo; if(!u || !ME || u.me!==ME.id || V22.busy) return;
+  V22.undo = null;
+  let n = 0, skip = 0;
+  u.log.forEach(g=>{
+    const rows = DB[g.part]||[], i = rows.findIndex(r=>r && r.id===g.id); if(i < 0) return;
+    const own = g.part==="mbo" ? canEditNgo(rows[i].ngoId) : (ME.role==="PM" || rows[i].ownerId===ME.id);
+    const cur = Object.assign({}, rows[i]), was = JSON.parse(g.now); if(was.ord===undefined) delete cur.ord;
+    if(!own || stableJson(cur)!==g.now){ skip++; return; }
+    DB[g.part] = g.was ? rows.map((r,k)=>k===i ? g.was : r) : rows.filter((r,k)=>k!==i);
+    n++;
+  });
+  v4CloseSheet(); render();
+  const ok = await saveDB();
+  if(ok!==false) toast("Undone"+(skip ? `. ${skip} changed since, kept` : ""));
 }
 /* ===== V77.16 Home filter + NGO row ===== */
 const V16 = { f:undefined, xl:false };
@@ -6009,7 +6180,7 @@ function v4OpenNotifs(focus){
   + (c.old ? `<div class="v-ngroup">Older, still open · ${c.old}</div>
       <div class="v-list">${list.filter(x=>x.bucket==="old").slice(0,8).map(v4DlRow).join("")}</div>
       ${c.old>8?`<button class="v-btn ghost" style="margin-top:8px" onclick="v4CloseSheet();go('myokr')">Review all in My OKRs</button>`:""}` : "");
-  v4OpenSheet("Notifications", body + `<div class="v-muted" style="font-size:11px;text-align:center;margin-top:18px">Pulse V77.20</div>`);
+  v4OpenSheet("Notifications", body + `<div class="v-muted" style="font-size:11px;text-align:center;margin-top:18px">Pulse V77.22</div>`);
   v4PushCheck();
   if(focus) setTimeout(()=>{ const g = el("v4n-"+focus); if(g) g.scrollIntoView({ behavior:"smooth", block:"start" }); }, 260);
 }
@@ -6717,7 +6888,7 @@ function pageV4More(){
     v7InstallKind() ? v4NavRow("sparkle", "Install Pulse", "Add it to your home screen", "v7Install()") : "",
     v12Can() ? v4NavRow("cal", "Diary", "Your day, 2 hours at a time", "V12.day=null;go('diary')") : "",
     v14Targets().length ? v4NavRow("upload", "Add OKRs", "Paste a sheet link, an Excel file or rows", "v14AddOkr()") : "",
-    v14Targets().length ? v4NavRow("link", "Refresh from Drive", "Bring in changes from your linked sheets", "v20Refresh()") : "",
+    v14Targets().length ? v4NavRow("link", "Linked sheets", "Add or check OKR sheet links", "v20Refresh()") : "",
     v4NavRow("key", "Change password", "Choose a new password", "v14ChangePw()"),
     pm ? v4NavRow("users", "Reset a password", "For anyone in the team or an NGO", "v14Logins()") : "",
     has("daily") ? v4NavRow("cal", "Daily sheet", "Hours and daily log", "go('daily')") : "",
@@ -6744,7 +6915,7 @@ function pageV4More(){
   </div>
   <div class="v-list" style="margin-top:12px">${rows}</div>
   ${tools ? v4Sec("Programme tools") + `<div class="v-grid c2 v-stagger">${tools}</div>` : ""}
-  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.20</div>`;
+  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.22</div>`;
 }
 
 /* V75: the entrance animation plays when a page opens, not on every
