@@ -1,5 +1,9 @@
 # Changelog
 
+## V77.19 — 2026-11-30
+
+- Changed: smaller, lighter text on the Home cards and even spacing across the Home screen. NGO logos sit in their own box. Styling only.
+
 ## V77.18 — 2026-11-30
 
 - Fixed: removed Accounts, Finance and Programme logins came back, because the app re-added them every time it opened.
