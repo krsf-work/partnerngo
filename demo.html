@@ -1957,6 +1957,14 @@ button.v-obj-h{padding:16px;gap:14px}
 @keyframes v5-ripple{from{opacity:.7;transform:scale(1)}to{opacity:0;transform:scale(1.9)}}
 @media (prefers-reduced-motion:reduce){.v5-hero,.v-grp,.v5-bar i{animation:none}.v-item.leave{transition:none}}
 /* V77 overview */
+.v23-go{display:inline-flex;align-items:center;gap:4px;border:0;background:none;color:inherit;font:inherit;font-weight:600;padding:12px 0;margin:-12px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.v23-p{padding:14px;margin:0 0 10px;border-radius:18px;background:var(--v-surface);box-shadow:0 1px 3px rgba(18,23,38,.08)}
+.v23-h{display:flex;align-items:center;gap:10px}.v23-n{flex:1;min-width:0}.v23-n b{display:block;font-size:15px}.v23-n small{font-size:13px;color:var(--v-n500,#667085)}
+.v23-h .v-btn{min-height:44px}
+.v23-i{display:flex;gap:10px;align-items:baseline;justify-content:space-between;margin-top:10px;font-size:14px;line-height:1.4}.v23-i span{min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.v23-i small{flex:none;color:#b3261e;font-size:12px;font-weight:600}
+.v23-m{margin-top:10px;font-size:13px;color:var(--v-n500,#667085)}
+.v24-snap{position:fixed;inset:0;z-index:250;overflow:hidden;background:var(--v-bg,#f3f2f8)}.v24-snap>#app{display:block!important;pointer-events:none}
+.v24-pill{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));z-index:251;padding:10px 16px;border-radius:99px;background:#171029;color:#fff;font-size:14px;font-weight:600;white-space:nowrap}
 .v22-btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 13px;border:0;border-radius:99px;background:var(--v-surface);color:var(--v-primary);font:inherit;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 1px 3px rgba(18,23,38,.1)}
 .v22-btn .i{width:17px;height:17px}.v22-btn:disabled{opacity:.75}
 .v22-btn.spin .i{animation:v22spin 1s linear infinite}
@@ -2961,6 +2969,7 @@ function cacheLoad(){
   return null;
 }
 function cacheClear(){
+  v24Clear();
   try{
     Object.keys(localStorage).forEach(k=>{
       if(k===STORE_KEY || k.indexOf(STORE_KEY+":")===0 || k.indexOf(ROLE_KEY)===0 || k===SESSION_KEY)
@@ -3943,6 +3952,7 @@ function teardownSession(){
   try{ closeModal(); }catch(e){}
 }
 function showLoginForm(bootMsg, errMsg){
+  v24Hide();
   el("app").style.display = "none";
   el("login").style.display = "flex";
   const bootEl = el("loginBoot"), formEl = el("loginForm");
@@ -3959,6 +3969,10 @@ function showLoginForm(bootMsg, errMsg){
 }
 /* signed in to Firebase: find out who this is, load what they may see */
 async function enterApp(user){
+  v24Show(user.uid);
+  try{ return await enterAppGo(user); } finally { v24Hide(); }
+}
+async function enterAppGo(user){
   let role = null, offline = false;
   try{
     const sn = await sahkarTimeout(fb.db.ref("roles/"+user.uid).once("value"), 12000);
@@ -4083,7 +4097,7 @@ function bootApp(){
   V4.lastKey = null; V4.myPerson = null; V4.myMonth = null; V4.stage = null; V4.q = "";
   if(ME.role!=="NGO") v4Shell();
   render();
-  if(ME.role!=="NGO") setTimeout(()=>v4DailyReminder(false), 1500);
+  if(ME.role!=="NGO"){ setTimeout(()=>v4DailyReminder(false), 1500); v23Auto(4000); }
   maybeWeeklyBackup();   // V49: silent weekly backup for the PM
 }
 
@@ -4606,7 +4620,7 @@ function v4Shell(){
       const b = el("v4Appbar"); if(b) b.classList.toggle("scrolled", window.scrollY > 48);
     }, { passive:true });
     document.addEventListener("keydown", e=>{ if(e.key==="Escape" && V4.sheetOpen) v4CloseSheet(); });
-    document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible") v4DailyReminder(false); });
+    document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible"){ v4DailyReminder(false); v23Auto(3000); } });
   }
 }
 function v4TabItems(items){
@@ -4663,6 +4677,7 @@ function v4AfterRender(){
   v22Sync();
   const bell = el("v4Bell"); if(bell) bell.style.display = v4IsTeam() ? "" : "none";
   v4BuildTabbar(navItems());
+  v24Save();
 }
 function v4Back(){
   if(CUR_PAGE==="ngo") return go("ngo2", PAGE_ARG);
@@ -5619,6 +5634,7 @@ async function v20Save(){
   const ok = await saveDB();
   render();
   if(ok!==false){ if(linked) v21Put(tgt0, "");
+    if(linked){ const l = v20Link(tgt0); if(l) await v23Seen([{ tgt:tgt0, sid:l.sid, seen:v23RowKeys(inc.rows, f.title) }]); }
     toast(`${p.add.length} new, ${p.change.length} updated${rm.size ? ", "+rm.size+" removed" : ""}${linked ? ". Link saved" : ""}`); }
   return true;
 }
@@ -5748,7 +5764,7 @@ function v22Parse(wb, tgt, month){
   return { rows:recs, months:[...new Set(recs.map(r=>r.month))].sort() };
 }
 /* merge into DB (not saved yet); says what it did so it can be undone */
-function v22Apply(tgt, inc){
+function v22Apply(tgt, inc, seen){
   const ngo = tgt.indexOf("ngo:")===0, id = tgt.slice(tgt.indexOf(":")+1), part = ngo ? "mbo" : "teamMbo";
   if(ngo ? !canEditNgo(id) : !(ME.role==="PM" || (id===ME.id && v7CanUploadOwn()))) return null;
   const t = { ngo:ngo, id:id, f: ngo ? V20_F.ngo : V20_F.me }, f = t.f;
@@ -5760,14 +5776,17 @@ function v22Apply(tgt, inc){
     if(x.diff.length) log.push({ part:part, id:r.id, was:jsonClone(r), now:stableJson(now) });
     return now;
   });
-  p.add.forEach(r=>{
-    const n = stampEdit(Object.assign(ngo ? { id:genId("mbo"), ngoId:id, isOther:false } : {}, r, { sheet:v20Snap(r, f) }));
+  const keys = v23RowKeys(inc.rows, f.title), keyOf = new Map(inc.rows.map((r,i)=>[r, keys[i]]));
+  const had = new Set(seen||[]), add = p.add.filter(r=>!had.has(keyOf.get(r)));
+  add.forEach(r=>{
+    const n = stampEdit(Object.assign(ngo ? { ngoId:id, isOther:false } : {}, r, { id:v23RowId(part, tgt, keyOf.get(r)), sheet:v20Snap(r, f) }));
     rows.push(n); log.push({ part:part, id:n.id, was:null, now:stableJson(n) });
   });
   DB[part] = rows;
-  return { add:p.add.length, change:p.change.length, gone:p.gone.length, log:log };
+  return { add:add.length, change:p.change.length, gone:p.gone.length, log:log, seen:keys };
 }
-async function v22Refresh(){
+async function v22Refresh(auto){
+  auto = auto===true;
   if(V22.busy || !ME || !v14Targets().length) return;
   const all = v20Links(), links = all.filter(x=>x.l);
   if(!links.length){ v20Refresh(); return; }
@@ -5777,12 +5796,13 @@ async function v22Refresh(){
   try{
     v16LoadXlsx();
     for(let i = 0; i < 60 && typeof XLSX==="undefined"; i++) await new Promise(r=>setTimeout(r,250));
-    if(typeof XLSX==="undefined"){ toast("The spreadsheet reader didn't load. Check your connection and try again."); return; }
+    if(typeof XLSX==="undefined"){ if(!auto) toast("The spreadsheet reader didn't load. Check your connection and try again."); return; }
     const got = await Promise.all(links.map(async x=>{
       try{ return { x:x, wb: XLSX.read(await sahkarTimeout(v21Fetch(x.l.sid), 25000), { type:"array" }) }; }
       catch(e){ console.error("refresh", e); return { x:x, err:"Couldn't open it. Check it's shared as Anyone with the link." }; }
     }));
     if(!ME || ME.id!==me) return;                         // signed out meanwhile
+    if(auto && (v23Busy() || !CLOUD_OK)){ v23Put("autoRefresh", "0"); return; }   // in the middle of something: try next time
     let log = [];
     got.forEach(g=>{
       const o = { name:g.x.t.t, tgt:g.x.t.v, err:g.err||"" };
@@ -5792,17 +5812,26 @@ async function v22Refresh(){
       try{
         const inc = v22Parse(g.wb, o.tgt, FY_MONTHS.indexOf(g.x.l.month)>=0 ? g.x.l.month : TODAY_MONTH);
         if(!inc.rows.length){ o.err = "No OKRs found in the sheet."; return; }
-        const r = v22Apply(o.tgt, inc);
+        const r = v22Apply(o.tgt, inc, auto ? (v20Link(o.tgt)||{}).seen : null);
         if(!r){ o.err = "You can't edit these OKRs."; return; }
         Object.assign(o, r); log = log.concat(r.log);
-        const l = v20Link(o.tgt); if(l && l.sid===g.x.l.sid){ l.at = TODAY_ISO; l.by = ME.name||""; }
+        o.sid = g.x.l.sid; const l = v20Link(o.tgt); if(l && l.sid===g.x.l.sid && (!auto || r.add || r.change)){ l.at = TODAY_ISO; l.by = ME.name||""; }
       }catch(e){ console.error("refresh", e); o.err = "Couldn't read this sheet."; }
     });
-    const ok = out.every(o=>o.err) ? true : await saveDB();
+    const ok = out.every(o=>o.err) || (auto && !log.length) ? true : await saveDB();
+    if(!ME || ME.id!==me) return;
+    v23Errs(out); if(ok!==false) await v23Seen(out.filter(o=>!o.err));
+    if(!ME || ME.id!==me) return;
+    if(auto && !log.length) return;
     V22.undo = log.length ? { me:me, log:log } : null;
-    v22Result(out, ok!==false, all.filter(x=>x.d).length);
-  }catch(e){ console.error(e); toast("Couldn't refresh. Try again."); }
-  finally{ V22.busy = false; if(ME) render(); v22Sync(); }
+    V23.out = out; V23.drafts = all.filter(x=>x.d).length;
+    if(auto){
+      const n = k => out.reduce((t,o)=>t+(o[k]||0),0);
+      v4Snack(n("add")+" new, "+n("change")+" updated from Drive", v23SeeLast);
+      const sb = el("v4Snack"); if(sb && sb.querySelector("button")) sb.querySelector("button").textContent = "See";
+    } else v22Result(out, ok!==false, all.filter(x=>x.d).length);
+  }catch(e){ console.error(e); if(!auto) toast("Couldn't refresh. Try again."); }
+  finally{ V22.busy = false; if(ME && !(auto && v23Busy())) render(); v22Sync(); }
 }
 function v22Result(out, saved, drafts){
   const n = k => out.reduce((s,o)=>s+(o[k]||0),0), add = n("add"), chg = n("change"), bad = out.filter(o=>o.err);
@@ -5833,6 +5862,179 @@ async function v22Undo(){
   const ok = await saveDB();
   if(ok!==false) toast("Undone"+(skip ? `. ${skip} changed since, kept` : ""));
 }
+/* ===== V77.23 automatic refresh =====
+   Linked sheets are read when Home opens, at most once in 3 hours on a phone.
+   Same rules as the Refresh button, and one more: a row that was already in
+   the sheet last time and is no longer in Pulse is not brought back. */
+const V23 = { auto:false, t:0, out:null, drafts:0 };
+const V23_GAP = 3*3600*1000;
+function v23Hash(s){ let h = 5381, g = 52711; s = String(s); for(let i = 0; i < s.length; i++){ const c = s.charCodeAt(i); h = (h*33 ^ c)>>>0; g = (g*31 + c)>>>0; } return h.toString(36)+g.toString(36); }
+function v23RowKeys(rows, title){
+  const n = {};
+  return rows.map(r=>{ const k = [r.month, r.type||"kr", v20Norm(r[title])].join("|"); n[k] = (n[k]||0) + 1; return v23Hash(k+"|"+n[k]); });
+}
+/* the same new row gets the same id on every phone, so two people refreshing
+   at the same moment add it once */
+function v23RowId(part, tgt, key){
+  const id = (part==="mbo" ? "mbo" : "imp")+"_s"+v23Hash(tgt)+"_"+key;
+  return (DB[part]||[]).some(r=>r && r.id===id) ? genId("mbo") : id;
+}
+function v23Get(k){ try{ return localStorage.getItem("pulse:"+k+":"+ME.id) || ""; }catch(e){ return ""; } }
+function v23Put(k, v){ try{ localStorage.setItem("pulse:"+k+":"+ME.id, v); }catch(e){} }
+function v23Busy(){
+  const a = document.activeElement;
+  return V4.sheetOpen || CUR_PAGE!=="home" || document.visibilityState!=="visible" || !!document.querySelector(".modal-bg.show,.v13-card.drag")
+    || !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.offsetParent);
+}
+function v23Auto(wait){
+  clearTimeout(V23.t);
+  V23.t = setTimeout(()=>{
+    if(!ME || !DB || !v4IsTeam() || !CLOUD_OK || V22.busy || v23Busy()) return;
+    const last = +v23Get("autoRefresh") || 0, now = Date.now();
+    if(now >= last && now - last < V23_GAP) return;
+    if(!v20Links().some(x=>x.l)) return;
+    v23Put("autoRefresh", String(now));
+    v22Refresh(true);
+  }, wait);
+}
+/* remember what the sheets hold, only once the rows themselves are saved */
+async function v23Seen(list){
+  let hit = false;
+  list.forEach(x=>{
+    if(x.tgt.indexOf("ngo:")===0 && !canEditNgo(x.tgt.slice(4))) return;
+    const l = v20Link(x.tgt);
+    if(l && l.sid===x.sid && stableJson(l.seen||[])!==stableJson(x.seen)){ l.seen = x.seen; hit = true; }
+  });
+  if(hit) await saveDB();
+}
+function v23Errs(out){
+  const o = {}; out.filter(x=>x.err).forEach(x=>{ o[x.tgt] = x.name+": "+x.err; });
+  v23Put("sheetErr", JSON.stringify(o));
+}
+function v23ErrList(){
+  try{ const o = JSON.parse(v23Get("sheetErr")||"{}"); return Object.keys(o).filter(k=>v20Link(k)).map(k=>({ tgt:k, txt:String(o[k]) })); }catch(e){ return []; }
+}
+function v23SeeLast(){ if(V23.out) v22Result(V23.out, true, V23.drafts); }
+
+/* ===== V77.23 follow-ups and weekly summary ===== */
+function v23Day(iso, n){ const d = new Date(iso+"T00:00:00Z"); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); }
+function v23Week(){ const w = (new Date(TODAY_ISO+"T00:00:00Z").getUTCDay()+6)%7, mon = v23Day(TODAY_ISO, -w); return { mon:mon, sun:v23Day(mon,6), pmon:v23Day(mon,-7), psun:v23Day(mon,-1) }; }
+function v23People(){ return ME.role==="PM" ? tmLeads() : [userById(ME.id)].filter(Boolean); }
+function v23Ngos(u){ const s = new Set(toArr(u.ngoIds)); return visibleNgos().filter(n=>s.has(n.id)); }
+/* one person's own rows and their NGOs' rows, with the date each was finished */
+function v23Rows(u){
+  const out = [], s = new Set(v23Ngos(u).map(n=>n.id)), nm = id=>(ngoById(id)||{}).short || "NGO";
+  (DB.teamMbo||[]).forEach(r=>{ if(r && r.ownerId===u.id) out.push({ t:r.title||r.objective||"Untitled", who:"", due:r.deadline||"", done:r.status==="Done" ? r.editedAt||"" : null }); });
+  (DB.tasks||[]).forEach(r=>{ if(r && s.has(r.ngoId)) out.push({ t:r.title||"Action", who:nm(r.ngoId), due:r.due||"", done:r.status==="Done" ? r.doneAt||"" : null }); });
+  const since = v4PrevMonth(TODAY_MONTH);
+  (DB.mbo||[]).forEach(r=>{ if(r && s.has(r.ngoId) && r.month && r.month>=since) out.push({ t:r.kr||"Key result", who:nm(r.ngoId), due:v4KrDue(r), done:r.status==="Done" ? r.editedAt||"" : null }); });
+  return out;
+}
+function v23Sum(u){
+  const w = v23Week(), r = v23Rows(u), by = (a,b)=>a.due<b.due ? -1 : a.due>b.due ? 1 : 0;
+  return { done:r.filter(x=>x.done && x.done>=w.pmon && x.done<=w.psun),
+    late:r.filter(x=>x.done===null && x.due && x.due<TODAY_ISO).sort(by),
+    week:r.filter(x=>x.done===null && x.due>=TODAY_ISO && x.due<=w.sun).sort(by) };
+}
+/* newest change on an NGO's OKRs, actions or debit notes; null = nothing dated */
+function v23Last(id){
+  let m = "";
+  ["mbo","tasks","debits"].forEach(p=>(DB[p]||[]).forEach(r=>{ if(r && r.ngoId===id) [r.editedAt, r.doneAt].forEach(d=>{ if(/^\d{4}-\d\d-\d\d/.test(d||"") && d.slice(0,10)>m) m = d.slice(0,10); }); }));
+  return m || null;
+}
+function v23Quiet(u){ return v23Ngos(u).map(n=>({ n:n, d:v23Last(n.id) })).filter(x=>!x.d || -v4DaysTo(x.d)>=14); }
+function v23Follow(){
+  return v23People().map(u=>{ const s = v23Sum(u); return { u:u, late:s.late, quiet:v23Quiet(u) }; }).filter(x=>x.late.length || x.quiet.length)
+    .sort((a,b)=>b.late.length-a.late.length || b.quiet.length-a.quiet.length);
+}
+function v23Lines(a, n, f){ return a.slice(0,n).map(x=>"• "+f(x)).join("\n") + (a.length>n ? "\n• and "+(a.length-n)+" more in Pulse" : ""); }
+function v23It(x){ return (x.who ? x.who+": " : "")+String(x.t).replace(/\s+/g," ").slice(0,110)+(x.due ? " ("+shortDate(x.due)+")" : ""); }
+function v23FollowText(x){
+  return "Hi "+v4First(x.u.name)+", a quick check on these:\n"
+    + (x.late.length ? "\n*Overdue*\n"+v23Lines(x.late, 8, v23It)+"\n" : "")
+    + (x.quiet.length ? "\n*No update in Pulse for 2 weeks*\n"+v23Lines(x.quiet, 8, q=>q.n.short||q.n.name)+"\n" : "")
+    + "\nPlease update Pulse when you can.";
+}
+function v23SumText(u){
+  const s = v23Sum(u), w = v23Week(), sec = (h,a,f)=>"\n*"+h+" ("+a.length+")*\n"+(a.length ? v23Lines(a, 10, f) : "• None")+"\n";
+  return "*"+(u.name||"")+"*, week of "+shortDate(w.mon)+"\n"
+    + sec("Done last week", s.done, x=>(x.who ? x.who+": " : "")+String(x.t).replace(/\s+/g," ").slice(0,110)) + sec("Overdue", s.late, v23It) + sec("Due this week", s.week, v23It);
+}
+function v23Phone(u){
+  const d = [u.phone, u.username].map(x=>String(x||"").replace(/[\s+()-]/g,"")).find(x=>/^(91)?[6-9]\d{9}$/.test(x)) || "";
+  return d.length===10 ? "91"+d : d;
+}
+function v23Wa(u, text){ const p = u ? v23Phone(u) : ""; window.open("https://wa.me/"+p+"?text="+encodeURIComponent(text), "_blank", "noopener"); }
+function v23WaFollow(id){ const x = v23Follow().find(y=>y.u.id===id); if(x) v23Wa(x.u, v23FollowText(x)); }
+function v23WaSum(id){ const u = v23People().find(y=>y.id===id); if(u) v23Wa(u, v23SumText(u)); }
+function v23SumAll(){ return v23People().map(v23SumText).join("\n――――――\n\n"); }
+function v23OpenFollow(){
+  const a = v23Follow(), errs = v23ErrList();
+  v4OpenSheet("Needs attention", (a.length ? a.map(x=>`<div class="v23-p"><div class="v23-h"><div class="v-mono mc${v4Hue("u:"+x.u.id)}">${esc(v4Initials(x.u.name))}</div>
+      <div class="v23-n"><b>${esc(x.u.name)}</b><small>${x.late.length ? x.late.length+" overdue" : "Nothing overdue"}${x.quiet.length ? " · "+x.quiet.length+" NGO"+(x.quiet.length===1?"":"s")+" quiet" : ""}</small></div>
+      <button class="v-btn sm" onclick="v23WaFollow('${jsArg(x.u.id)}')">WhatsApp</button></div>
+      ${x.late.slice(0,3).map(y=>`<div class="v23-i"><span>${y.who ? esc(y.who)+": " : ""}${esc(y.t)}</span><small>${v4DueLabel(y.due)}</small></div>`).join("")}
+      ${x.late.length>3 ? `<div class="v23-m">and ${x.late.length-3} more overdue</div>` : ""}
+      ${x.quiet.length ? `<div class="v23-m">No update for 2 weeks: ${x.quiet.map(q=>esc(q.n.short||q.n.name)).join(", ")}</div>` : ""}</div>`).join("")
+      : `<div class="v-calm">Nothing to follow up. Everyone is on track.</div>`)
+    + (errs.length ? `<div class="v23-p"><b>Sheets that didn't refresh</b>${errs.map(e=>`<div class="v23-i"><span>${esc(e.txt)}</span><button class="v-btn sm" onclick="v20Open('${jsArg(e.tgt)}')">Open</button></div>`).join("")}</div>` : "")
+    + `<div class="v14-hint" style="margin-top:12px">WhatsApp opens with the message written. You check it and press send.</div>`);
+}
+function v23OpenWeek(){
+  const p = v23People(), w = v23Week();
+  v4OpenSheet("Weekly summary", `<div class="v14-hint" style="margin:0 0 10px">Done ${esc(shortDate(w.pmon))} to ${esc(shortDate(w.psun))}, overdue now, and due by ${esc(shortDate(w.sun))}.</div>`
+    + p.map(u=>{ const s = v23Sum(u); return `<div class="v23-p"><div class="v23-h"><div class="v-mono mc${v4Hue("u:"+u.id)}">${esc(v4Initials(u.name))}</div>
+      <div class="v23-n"><b>${esc(u.name)}</b><small>${s.done.length} done · ${s.late.length} overdue · ${s.week.length} due</small></div>
+      <button class="v-btn sm" onclick="v23WaSum('${jsArg(u.id)}')">WhatsApp</button></div></div>`; }).join("")
+    + `<div class="v22-acts"><button class="v-btn primary" onclick="v14Copy(v23SumAll())">${p.length>1 ? "Copy all" : "Copy"}</button></div>`);
+}
+function v23Sub(sub){
+  if(ME.role!=="PM") return sub;
+  const a = v23Follow(), n = a.length, e = v23ErrList().length;
+  return n || e ? `<button class="v23-go" onclick="v23OpenFollow()">${n ? n+(n===1?" person":" people")+" to follow up" : e+" sheet"+(e===1?"":"s")+" to check"} ${vi("chevr","xs")}</button>` : sub;
+}
+/* ===== V77.23 faster opening =====
+   A still picture of the last Home (text only, nothing can be tapped) covers
+   the screen while Pulse loads. It never touches DB, so nothing old can be
+   edited or saved. Kept per account and cleared on sign-out. */
+const V24_KEY = "pulse:homeSnap:";
+function v24Clean(root){
+  root.querySelectorAll("script,iframe,input,textarea,select,object,embed").forEach(x=>x.remove());
+  root.querySelectorAll("*").forEach(x=>{ [...x.attributes].forEach(a=>{ if(/^on/i.test(a.name) || /^\s*javascript:/i.test(a.value)) x.removeAttribute(a.name); }); });
+}
+function v24Save(){
+  const u = fb.auth && fb.auth.currentUser;
+  if(!u || !ME || ME.role==="NGO" || CUR_PAGE!=="home" || V4.sheetOpen) return;
+  clearTimeout(window._v24t);
+  window._v24t = setTimeout(()=>{
+    if(!ME || CUR_PAGE!=="home" || !fb.auth.currentUser || fb.auth.currentUser.uid!==u.uid) return;
+    try{
+      const a = el("app").cloneNode(true); v24Clean(a); const b = el("v4Tabbar").cloneNode(true); v24Clean(b);
+      const s = JSON.stringify({ day:TODAY_ISO, html:a.innerHTML, bar:b.innerHTML, body:document.body.className });
+      if(s.length < 400000) localStorage.setItem(V24_KEY+u.uid, s);
+    }catch(e){}
+  }, 1200);
+}
+function v24Show(uid){
+  try{
+    if(ME || document.querySelector(".v24-snap")) return;
+    const role = JSON.parse(localStorage.getItem(ROLE_KEY+uid) || "null"); if(!role || role.team!==true) return;
+    const o = JSON.parse(localStorage.getItem(V24_KEY+uid) || "null"); if(!o || v4DaysTo(o.day) < -3) return;
+    const doc = new DOMParser().parseFromString('<div id="app">'+o.html+'</div><nav class="v-tabbar">'+o.bar+'</nav>', "text/html");
+    v24Clean(doc.body);
+    const w = document.createElement("div"); w.className = "v24-snap"; w.setAttribute("inert",""); w.setAttribute("aria-hidden","true");
+    [...doc.body.children].forEach(x=>w.appendChild(x));
+    const p = document.createElement("div"); p.className = "v24-pill"; p.setAttribute("role","status");
+    p.textContent = o.day===TODAY_ISO ? "Updating…" : "From "+shortDate(o.day)+" · Updating…";
+    w._cls = String(o.body||"").split(/\s+/).filter(c=>c && !document.body.classList.contains(c) && c!=="ngo-mode" && c!=="v5-anim");
+    w._cls.forEach(c=>document.body.classList.add(c));
+    document.body.appendChild(w); document.body.appendChild(p);
+  }catch(e){ v24Hide(); }
+}
+function v24Hide(){
+  document.querySelectorAll(".v24-snap,.v24-pill").forEach(x=>{ (x._cls||[]).forEach(c=>document.body.classList.remove(c)); x.remove(); });
+}
+function v24Clear(){ try{ Object.keys(localStorage).forEach(k=>{ if(k.indexOf(V24_KEY)===0) localStorage.removeItem(k); }); }catch(e){} }
 /* ===== V77.16 Home filter + NGO row ===== */
 const V16 = { f:undefined, xl:false };
 /* the Excel library (860 KB) loads after the page is up, not before it */
@@ -5989,7 +6191,7 @@ function pageV13Home(){
   <div class="v13-hero">
     <div class="v16-top"><div class="v13-eyebrow">${v16Chip() ? "" : esc(date)+" · "}${v4Greeting()}, ${esc(v4First(ME.name))}</div>${v16Chip()}</div>
     <h1 class="v13-h">${head}</h1>
-    <div class="v13-sub">${sub}</div>
+    <div class="v13-sub">${v23Sub(sub)}</div>
     ${chips ? `<div class="v13-chips">${chips}</div>` : ""}
     ${seg}
     <div class="v13-stack" id="v13Stack">${stack}</div>
@@ -6180,7 +6382,7 @@ function v4OpenNotifs(focus){
   + (c.old ? `<div class="v-ngroup">Older, still open · ${c.old}</div>
       <div class="v-list">${list.filter(x=>x.bucket==="old").slice(0,8).map(v4DlRow).join("")}</div>
       ${c.old>8?`<button class="v-btn ghost" style="margin-top:8px" onclick="v4CloseSheet();go('myokr')">Review all in My OKRs</button>`:""}` : "");
-  v4OpenSheet("Notifications", body + `<div class="v-muted" style="font-size:11px;text-align:center;margin-top:18px">Pulse V77.22</div>`);
+  v4OpenSheet("Notifications", body + `<div class="v-muted" style="font-size:11px;text-align:center;margin-top:18px">Pulse V77.23</div>`);
   v4PushCheck();
   if(focus) setTimeout(()=>{ const g = el("v4n-"+focus); if(g) g.scrollIntoView({ behavior:"smooth", block:"start" }); }, 260);
 }
@@ -6889,6 +7091,8 @@ function pageV4More(){
     v12Can() ? v4NavRow("cal", "Diary", "Your day, 2 hours at a time", "V12.day=null;go('diary')") : "",
     v14Targets().length ? v4NavRow("upload", "Add OKRs", "Paste a sheet link, an Excel file or rows", "v14AddOkr()") : "",
     v14Targets().length ? v4NavRow("link", "Linked sheets", "Add or check OKR sheet links", "v20Refresh()") : "",
+    v4IsTeam() && ME.role!=="Viewer" ? v4NavRow("checksq", "Weekly summary", "Done, overdue and due this week", "v23OpenWeek()") : "",
+    pm ? v4NavRow("alert", "Needs attention", "Who to follow up with", "v23OpenFollow()") : "",
     v4NavRow("key", "Change password", "Choose a new password", "v14ChangePw()"),
     pm ? v4NavRow("users", "Reset a password", "For anyone in the team or an NGO", "v14Logins()") : "",
     has("daily") ? v4NavRow("cal", "Daily sheet", "Hours and daily log", "go('daily')") : "",
@@ -6915,7 +7119,7 @@ function pageV4More(){
   </div>
   <div class="v-list" style="margin-top:12px">${rows}</div>
   ${tools ? v4Sec("Programme tools") + `<div class="v-grid c2 v-stagger">${tools}</div>` : ""}
-  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.22</div>`;
+  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.23</div>`;
 }
 
 /* V75: the entrance animation plays when a page opens, not on every

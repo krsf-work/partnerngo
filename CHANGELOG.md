@@ -1,5 +1,12 @@
 # Changelog
 
+## V77.23 — 2026-11-30
+
+- Added: linked OKR sheets refresh by themselves when Home opens, at most every 3 hours per phone, with See and Undo. Never removes a row or undoes a Done, and does not bring back rows deleted in Pulse.
+- Added: Needs attention (PM) and Weekly summary, with ready-written WhatsApp messages.
+- Added: push/reminder-trigger.gs starts the 9 am reminder on time; the GitHub schedule skips a day already sent.
+- Changed: a still picture of the last Home shows while Pulse loads; on a slow network the saved page opens after 2.5 seconds.
+
 ## V77.22 — 2026-11-30
 
 - Added: one Refresh button on Home fetches and saves every linked OKR sheet, then shows what changed, with Undo. It never removes a row and never undoes a Done.

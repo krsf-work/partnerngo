@@ -1,6 +1,9 @@
 name: Daily reminders
+run-name: ${{ inputs.dry_run && 'Dry run' || 'Daily reminders' }}
 
-# 9:00 am India time (03:30 UTC). GitHub may start it a few minutes late.
+# 9:00 am India time (03:30 UTC). GitHub's own schedule can start hours late, so
+# a Google Apps Script starts this at about 9 am (push/reminder-trigger.gs). The
+# schedule stays as a fallback and does nothing if today's was already sent.
 on:
   schedule:
     - cron: "30 3 * * *"
@@ -13,6 +16,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: daily-reminders
@@ -23,19 +27,33 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - name: Already sent today?
+        id: sent
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          day=$(TZ=Asia/Kolkata date +%F)
+          n=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/daily-reminders.yml/runs?event=workflow_dispatch&status=success&per_page=20"             --jq "[.workflow_runs[] | select(.display_title == \"Daily reminders\") | select((.run_started_at | fromdateiso8601 + 19800 | todate)[0:10] == \"$day\")] | length") || n=0
+          echo "already sent today: ${n:-0}"
+          if [ "${n:-0}" -gt 0 ]; then echo "skip=1" >> "$GITHUB_OUTPUT"; fi
       # Actions are pinned to exact commits (v4.4.0) so a moved tag cannot change them.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: steps.sent.outputs.skip != '1'
         with:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: steps.sent.outputs.skip != '1'
         with:
           node-version: 20
       # Exact versions and checksums come from push/package-lock.json;
       # package install scripts are not run.
       - name: Install firebase-admin
+        if: steps.sent.outputs.skip != '1'
         working-directory: push
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Send reminders
+        if: steps.sent.outputs.skip != '1'
         run: node push/send-daily.js
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}

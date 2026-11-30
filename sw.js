@@ -1,6 +1,6 @@
 /* Pulse service worker — network-first so the app is always fresh when online,
    and still opens (from cache) when offline. Bump CACHE on each release. */
-const CACHE = 'pulse-v77-22';
+const CACHE = 'pulse-v77-23';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './pulse-192.png', './pulse-512.png', './pulse-maskable-512.png', './pulse-apple-touch.png'];
 
 self.addEventListener('install', e => {
@@ -20,16 +20,21 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;                 // don't touch Firebase writes etc.
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;  // only cache our own assets (not Firebase/gstatic)
-  e.respondWith(
-    fetch(req).then(res => {
-      // V75.6: keep only good answers, so an error page never replaces the app offline
-      if (res.ok && res.type === 'basic') {
-        const copy = res.clone();
-        caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
-      }
-      return res;
-    }).catch(() => caches.match(req).then(r => r || (req.mode === 'navigate' ? caches.match('./index.html') : Response.error())))
-  );
+  const net = fetch(req).then(res => {
+    // V75.6: keep only good answers, so an error page never replaces the app offline
+    if (res.ok && res.type === 'basic') {
+      const copy = res.clone();
+      e.waitUntil(caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {}));
+    }
+    return res;
+  });
+  const saved = () => caches.match(req).then(r => r || (req.mode === 'navigate' ? caches.match('./index.html') : undefined));
+  // V77.23: on a slow network open the saved page after 2.5 s; the new one is
+  // still fetched and used next time
+  const slow = new Promise(ok => setTimeout(ok, 2500)).then(saved).then(r => r || net);
+  e.waitUntil(net.then(() => {}, () => {}));
+  e.respondWith((req.mode === 'navigate' ? Promise.race([net, slow]) : net)
+    .catch(() => saved().then(r => r || Response.error())));
 });
 
 /* V74: tapping a deadline reminder opens Pulse (or brings it forward) */
