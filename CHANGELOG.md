@@ -1,5 +1,10 @@
 # Changelog
 
+## V77.17 — 2026-11-30
+
+- Added: the Program Manager types the password when resetting a login or adding a person. At least 8 characters; very easy ones are refused. "Make one for me" still gives a random one.
+- Fixed: on Me > Reset a password, the confirm box and the new password opened behind the list.
+
 ## V77.16 — 2026-11-29
 
 ### Changed

@@ -5266,7 +5266,7 @@ async function v14SavePw(){
 function v14Logins(){
   if(!ME || ME.role!=="PM") return;
   v4OpenSheet("Reset a password", `
-    <div class="v14-hint" style="margin:0 0 10px">Tap a person. They get a new password and the old one stops working. You can send it to them on WhatsApp.</div>
+    <div class="v14-hint" style="margin:0 0 10px">Tap a person. You choose a new password and the old one stops working. You can send it to them on WhatsApp.</div>
     <label class="v14-search">${vi("search","sm")}<input id="v14Q" placeholder="Search name or username" oninput="v14LoginList()"></label>
     <div class="v-list" id="v14LList"></div>`);
   v14LoginList();
@@ -5795,7 +5795,7 @@ function v4OpenNotifs(focus){
   + (c.old ? `<div class="v-ngroup">Older, still open · ${c.old}</div>
       <div class="v-list">${list.filter(x=>x.bucket==="old").slice(0,8).map(v4DlRow).join("")}</div>
       ${c.old>8?`<button class="v-btn ghost" style="margin-top:8px" onclick="v4CloseSheet();go('myokr')">Review all in My OKRs</button>`:""}` : "");
-  v4OpenSheet("Notifications", body + `<div class="v-muted" style="font-size:11px;text-align:center;margin-top:18px">Pulse V77.16</div>`);
+  v4OpenSheet("Notifications", body + `<div class="v-muted" style="font-size:11px;text-align:center;margin-top:18px">Pulse V77.17</div>`);
   v4PushCheck();
   if(focus) setTimeout(()=>{ const g = el("v4n-"+focus); if(g) g.scrollIntoView({ behavior:"smooth", block:"start" }); }, 260);
 }
@@ -6529,7 +6529,7 @@ function pageV4More(){
   </div>
   <div class="v-list" style="margin-top:12px">${rows}</div>
   ${tools ? v4Sec("Programme tools") + `<div class="v-grid c2 v-stagger">${tools}</div>` : ""}
-  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.16</div>`;
+  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.17</div>`;
 }
 
 /* V75: the entrance animation plays when a page opens, not on every
@@ -12763,8 +12763,8 @@ function aplPhoneHint(){
   const p = ((el('apPhone')&&el('apPhone').value)||"").replace(/\D/g,"");
   const h = el('apPhoneHint'); if(!h) return;
   h.innerHTML = p.length>=4
-    ? 'Login: <b>'+p+'</b> · a password is generated when you save'
-    : 'Username = the phone number. A password is generated when you save.';
+    ? 'Login: <b>'+p+'</b>'
+    : 'Username = the phone number.';
 }
 /* ---- APL add / edit ---- */
 function openAplForm(editId){
@@ -12773,8 +12773,8 @@ function openAplForm(editId){
   const ngos = DB.ngos || [];
   const initPhone = u ? (u.phone || (/^\d{10,}$/.test(u.username||"") ? u.username : "")) : "";
   const initHint = initPhone
-    ? 'Login: <b>'+esc(initPhone)+'</b>'+(u&&u.authUid?' · use “Reset password” to give them a new password':' · a password is generated when you save')
-    : 'Username = the phone number. A password is generated when you save.';
+    ? 'Login: <b>'+esc(initPhone)+'</b>'+(u&&u.authUid?' · use “Reset password” to give them a new password':'')
+    : 'Username = the phone number.';
   const body = `
     <div class="frow">
       <div class="field">
@@ -12791,6 +12791,10 @@ function openAplForm(editId){
       <input type="text" id="apPhone" inputmode="numeric" value="${esc(initPhone)}" placeholder="e.g. 9979187853" oninput="aplPhoneHint()">
       <div class="hint" id="apPhoneHint">${initHint}</div>
     </div>
+    ${u && u.authUid ? "" : `<div class="field">
+      <label for="apPw">Password <span style="text-transform:none;font-weight:400">— leave empty and Pulse makes one</span></label>
+      <input type="text" id="apPw" maxlength="64" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="At least 8 characters">
+    </div>`}
     <div class="field">
       <label>Role</label>
       <select id="apRole">
@@ -12833,7 +12837,8 @@ async function saveApl(editId){
   const role = el("apRole") ? el("apRole").value : "APL";
   if(!name){ toast("Enter the person's name"); return; }
   if(phone.length < 10){ toast("Enter a valid phone number (at least 10 digits)"); return; }
-  const username = phone;
+  const username = phone, ownPw = el("apPw") ? el("apPw").value : "";
+  if(ownPw){ const bad = v17PwProblem(ownPw, { name, username, phone }); if(bad){ toast(bad); return; } }
   const clash = (DB.users||[]).find(x=>x.id!==editId &&
     (x.username||"").trim().toLowerCase()===username);
   if(clash){ toast("That phone number is already used by another login"); return; }
@@ -12872,7 +12877,7 @@ async function saveApl(editId){
         closeModal(); render();
         toast("Login updated");
       } else {
-        const pw = ngoGenPassword();
+        const pw = ownPw || ngoGenPassword();
         await provisionLogin(u, pw, false);
         await saveDB(); render();
         showNewCredentials([{ who:name, username, password:pw }]);
@@ -12880,7 +12885,7 @@ async function saveApl(editId){
     } else {
       const rec = { id:genId("u"), role, name, phone, username, ngoIds, reportsTo, title, avatar:initials };
       stampEdit(rec);
-      const pw = ngoGenPassword();
+      const pw = ownPw || ngoGenPassword();
       await provisionLogin(rec, pw, false);
       if(!DB.users) DB.users=[];
       DB.users.push(rec);
@@ -13084,18 +13089,54 @@ function resetLogin(id){
   if(!u) return;
   if(u.id===ME.id){ openPmForm(); return; }
   const fresh = !u.authUid;
-  confirmAction(fresh ? "Set up this login?" : "Reset this password?",
-    fresh ? `<b>${esc(u.name)}</b> gets a username and password to sign in with.`
-          : `<b>${esc(u.name)}</b> gets a new password. The old one stops working straight away.`,
-    async ()=>{
-      try{
-        const pw = ngoGenPassword();
-        await provisionLogin(u, pw);
-        stampEdit(u);
-        await saveDB(); closeModal(); render();
-        showNewCredentials([{ who:u.name, username:u.username, password:pw }]);
-      }catch(e){ console.error(e); toast(loginErrorText(e)); }
-    }, fresh ? "Set up login" : "Reset password");
+  v4CloseSheet();   // the phone list would cover the box
+  showModal(modalShell(fresh ? "Set up login" : "Reset password", esc(u.name), `
+    <form onsubmit="v17SaveReset('${jsArg(u.id)}');return false" autocomplete="off">
+    <div class="field"><label for="v17Pw">New password</label>
+      <input type="text" id="v17Pw" maxlength="64" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Type a password, at least 8 characters">
+      <div class="v14-err" id="v17Err" role="alert" style="margin-top:6px"></div>
+      <div class="hint">${fresh ? "They sign in with this." : "The old password stops working straight away."} Two or three words are easy to remember.</div></div>
+    <button type="button" class="btn sm" onclick="v17Suggest('v17Pw')">Make one for me</button></form>`,
+    `<button class="btn" onclick="closeModal()">Cancel</button>
+     <button class="btn primary" id="v17Btn" onclick="v17SaveReset('${jsArg(u.id)}')">${fresh ? "Set up login" : "Save password"}</button>`));
+}
+/* ===== V77.17 the PM types the password ===== */
+/* "" when the password is fine, else what to tell the PM */
+function v17PwProblem(pw, u){
+  const p = String(pw||""), low = p.toLowerCase();
+  if(p.length < 8) return "Use at least 8 characters.";
+  if(p !== p.trim()) return "Remove the space at the start or end.";
+  const user = String((u && u.username) || "").toLowerCase(), phone = String((u && u.phone) || "");
+  const first = String((u && u.name) || "").toLowerCase().split(/\s+/)[0];
+  if((user && low === user) || (phone && low === phone)) return "The password can't be the same as the username or phone number.";
+  if(/^(.)\1+$/.test(p) || "01234567890123456789".includes(p) || "98765432109876543210".includes(p)
+    || /^(password|qwerty|welcome|pulse|krsf|abcd)[\W_]*\d*$/.test(low)
+    || (first.length > 2 && new RegExp("^"+first.replace(/[^a-z0-9]/g,"")+"[\W_]*(123\d*|\d{1,4})?$").test(low)))
+    return "That is too easy to guess. Try two or three words.";
+  return "";
+}
+function v17Suggest(inputId){
+  const i = el(inputId); if(!i) return;
+  i.value = ngoGenPassword(); const e = el("v17Err"); if(e) e.textContent = "";
+}
+let V17_BUSY = false;
+async function v17SaveReset(id){
+  if(!ME || ME.role!=="PM" || V17_BUSY) return;
+  const u = (DB.users||[]).find(x=>x && x.id===id); if(!u) return;
+  const pw = el("v17Pw").value, bad = v17PwProblem(pw, u);
+  if(bad){ el("v17Err").textContent = bad; el("v17Pw").focus(); return; }
+  const btn = el("v17Btn"), was = btn.textContent;
+  V17_BUSY = true; btn.disabled = true; btn.textContent = "Saving…";
+  try{
+    await provisionLogin(u, pw);
+    stampEdit(u);
+    await saveDB(); closeModal(); render();
+    showNewCredentials([{ who:u.name, username:u.username, password:pw }]);
+  }catch(e){
+    console.error(e);
+    const t = loginErrorText(e);
+    if(el("v17Err")){ el("v17Err").textContent = t; btn.disabled = false; btn.textContent = was; } else toast(t);
+  }finally{ V17_BUSY = false; }
 }
 /* passwords are shown exactly once, here */
 let CRED_LAST = [];
