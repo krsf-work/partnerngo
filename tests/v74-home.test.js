@@ -6,7 +6,7 @@ const { loadFns } = require('./harness');
    work, or lets them change it. */
 const DATE_FNS = ['TM_MONTHS','tmIsoOf','tmSerialToIso','tmWeekOfMonth','tmParseDate'];
 const V4_FNS = ['V4_KIND','v4DaysTo','v4MonthEnd','v4PrevMonth','v4KrDue','v4Bucket','v4DueLabel','v4Count',
-  'v4IsTeam','v4MyNgos','v4Deadlines','v4SetMy','v4SetKr','v4ToggleTask','v4SaveAction',
+  'v4IsTeam','v4MyNgos','v4Deadlines','v4AllOpen','v25Now','v4SetMy','v4SetKr','v4ToggleTask','v4SaveAction',
   'PORTFOLIO_WIDE_ROLES','teamOf','effectiveNgoIds','myNgoIds','visibleNgos','canEditNgo','ngoById','monthLabel','MONTH_NAMES',
   'tmReplaceMonths'];
 const ids = rows => Array.from(rows, r => r.id);
@@ -74,12 +74,19 @@ function world(me){
   const { F } = world({ id:'u1', role:'Programme', name:'Lead One', ngoIds:['n1'] });
   const list = F.v4Deadlines();
   assert.deepStrictEqual(ids(list).sort(),
-    ['k-monthend','k-timeline','my-late','my-old','my-today','t-mine'].sort(),
+    ['k-monthend','k-timeline','my-late','my-today','t-mine'].sort(),
     'own open dated rows + own NGOs only; not done rows, not undated, not the team member\'s, not a team NGO, not a stale KR month');
   const by = {}; list.forEach(x => by[x.id] = x.bucket);
   assert.strictEqual(by['my-late'], 'late');
   assert.strictEqual(by['my-today'], 'today');
-  assert.strictEqual(by['my-old'], 'old');
+  /* earlier months are off Home but still listed */
+  const all = F.v4AllOpen();
+  assert.strictEqual((all.find(x => x.id === 'my-old')||{}).bucket, 'old');
+  assert.strictEqual(all.length, list.length + 1);
+  assert.ok(F.v25Now({ month:'2026-10', due:'2026-11-20' }), 'moved into this month: stays');
+  assert.ok(F.v25Now({ month:'2026-11', due:'2026-10-30' }), 'this month with an early date: stays');
+  assert.ok(F.v25Now({ month:'2026-12', due:'2026-12-05' }));
+  assert.ok(!F.v25Now({ month:'2026-10', due:'2026-10-31' }));
   assert.strictEqual(by['k-timeline'], 'week');
   assert.strictEqual(by['k-monthend'], 'later');
   const c = F.v4Count(list);

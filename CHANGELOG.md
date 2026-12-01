@@ -1,5 +1,11 @@
 # Changelog
 
+## V77.24 — 2026-12-01
+
+- Changed: Home, the bell, the 9 am reminder and follow-ups show this month (its OKRs, or anything due in it or later). Older open items are kept under "from before"; nothing is deleted or changed.
+- Added: "without December" lists people and active NGOs with no OKRs for the month. Weekly summary counts items open from earlier months.
+- Fixed: a red 0 showed on the bell when nothing was due.
+
 ## V77.23 — 2026-11-30
 
 - Added: linked OKR sheets refresh by themselves when Home opens, at most every 3 hours per phone, with See and Undo. Never removes a row or undoes a Done, and does not bring back rows deleted in Pulse.

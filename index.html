@@ -1954,6 +1954,7 @@ button.v-obj-h{padding:16px;gap:14px}
 @keyframes v5-ripple{from{opacity:.7;transform:scale(1)}to{opacity:0;transform:scale(1.9)}}
 @media (prefers-reduced-motion:reduce){.v5-hero,.v-grp,.v5-bar i{animation:none}.v-item.leave{transition:none}}
 /* V77 overview */
+.v13-chips{flex-wrap:wrap}.v-dot[hidden]{display:none!important}
 .v23-go{display:inline-flex;align-items:center;gap:4px;border:0;background:none;color:inherit;font:inherit;font-weight:600;padding:12px 0;margin:-12px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .v23-p{padding:14px;margin:0 0 10px;border-radius:18px;background:var(--v-surface);box-shadow:0 1px 3px rgba(18,23,38,.08)}
 .v23-h{display:flex;align-items:center;gap:10px}.v23-n{flex:1;min-width:0}.v23-n b{display:block;font-size:15px}.v23-n small{font-size:13px;color:var(--v-n500,#667085)}
@@ -4417,13 +4418,14 @@ const V4_KIND = {
   ngokr: { label:"NGO key result",ic:"building" }
 };
 /* every open item with a deadline that belongs to the signed-in person */
-function v4Deadlines(){
+function v4Deadlines(){ return v4AllOpen().filter(v25Now); }
+function v4AllOpen(){
   const out = [];
   if(!ME || !DB) return out;
   (DB.teamMbo||[]).forEach(r=>{
     if(!r || r.ownerId!==ME.id || r.status==="Done" || !r.deadline) return;
     out.push({ kind: r.type==="kr" ? "mykr" : "myact", id:r.id,
-      title: r.title || r.objective || "Untitled", sub: monthLabel(r.month), due:r.deadline });
+      title: r.title || r.objective || "Untitled", sub: monthLabel(r.month), due:r.deadline, month:r.month });
   });
   const mine = new Set(v4MyNgos().map(n=>n.id));
   (DB.tasks||[]).forEach(t=>{
@@ -4435,7 +4437,7 @@ function v4Deadlines(){
   (DB.mbo||[]).forEach(r=>{
     if(!r || r.status==="Done" || !mine.has(r.ngoId) || !r.month || r.month < since) return;
     out.push({ kind:"ngokr", id:r.id, title:r.kr || "Key result", sub:(ngoById(r.ngoId)||{}).short || "NGO",
-      ngoId:r.ngoId, due:v4KrDue(r) });
+      ngoId:r.ngoId, due:v4KrDue(r), month:r.month });
   });
   out.forEach(x=>{ x.bucket = v4Bucket(x.due); });
   return out.sort((a,b)=> a.due<b.due ? -1 : a.due>b.due ? 1 : 0);
@@ -5667,13 +5669,14 @@ function v20Prefill(){
 }
 
 /* ---------- leads' own OKRs on the PM's Home ---------- */
-function v20LeadItems(){
+function v20LeadItems(){ return v25LeadAll().filter(v25Now); }
+function v25LeadAll(){
   if(!ME || ME.role!=="PM" || !DB) return [];
   const leads = new Map(tmLeads().filter(u=>u.id!==ME.id).map(u=>[u.id,u]));
   return (DB.teamMbo||[]).filter(r=>r && leads.has(r.ownerId) && r.status!=="Done" && r.deadline).map(r=>{
     const u = leads.get(r.ownerId);
     return { kind:r.type==="kr" ? "mykr" : "myact", id:r.id, ownerId:r.ownerId, who:u.name||"Lead",
-      title:r.title || r.objective || "Untitled", sub:v4First(u.name)+" · "+monthLabel(r.month), due:r.deadline, bucket:v4Bucket(r.deadline) };
+      title:r.title || r.objective || "Untitled", sub:v4First(u.name)+" · "+monthLabel(r.month), due:r.deadline, month:r.month, bucket:v4Bucket(r.deadline) };
   });
 }
 /* v4Deadlines stays "mine only": the 9 am reminder job uses it */
@@ -5921,16 +5924,17 @@ function v23Ngos(u){ const s = new Set(toArr(u.ngoIds)); return visibleNgos().fi
 /* one person's own rows and their NGOs' rows, with the date each was finished */
 function v23Rows(u){
   const out = [], s = new Set(v23Ngos(u).map(n=>n.id)), nm = id=>(ngoById(id)||{}).short || "NGO";
-  (DB.teamMbo||[]).forEach(r=>{ if(r && r.ownerId===u.id) out.push({ t:r.title||r.objective||"Untitled", who:"", due:r.deadline||"", done:r.status==="Done" ? r.editedAt||"" : null }); });
+  (DB.teamMbo||[]).forEach(r=>{ if(r && r.ownerId===u.id) out.push({ t:r.title||r.objective||"Untitled", who:"", due:r.deadline||"", month:r.month, done:r.status==="Done" ? r.editedAt||"" : null }); });
   (DB.tasks||[]).forEach(r=>{ if(r && s.has(r.ngoId)) out.push({ t:r.title||"Action", who:nm(r.ngoId), due:r.due||"", done:r.status==="Done" ? r.doneAt||"" : null }); });
   const since = v4PrevMonth(TODAY_MONTH);
-  (DB.mbo||[]).forEach(r=>{ if(r && s.has(r.ngoId) && r.month && r.month>=since) out.push({ t:r.kr||"Key result", who:nm(r.ngoId), due:v4KrDue(r), done:r.status==="Done" ? r.editedAt||"" : null }); });
+  (DB.mbo||[]).forEach(r=>{ if(r && s.has(r.ngoId) && r.month && r.month>=since) out.push({ t:r.kr||"Key result", who:nm(r.ngoId), due:v4KrDue(r), month:r.month, done:r.status==="Done" ? r.editedAt||"" : null }); });
   return out;
 }
 function v23Sum(u){
   const w = v23Week(), r = v23Rows(u), by = (a,b)=>a.due<b.due ? -1 : a.due>b.due ? 1 : 0;
   return { done:r.filter(x=>x.done && x.done>=w.pmon && x.done<=w.psun),
-    late:r.filter(x=>x.done===null && x.due && x.due<TODAY_ISO).sort(by),
+    late:r.filter(x=>x.done===null && x.due && x.due<TODAY_ISO && v25Now(x)).sort(by),
+    old:r.filter(x=>x.done===null && x.due && !v25Now(x)).length,
     week:r.filter(x=>x.done===null && x.due>=TODAY_ISO && x.due<=w.sun).sort(by) };
 }
 /* newest change on an NGO's OKRs, actions or debit notes; null = nothing dated */
@@ -5955,7 +5959,8 @@ function v23FollowText(x){
 function v23SumText(u){
   const s = v23Sum(u), w = v23Week(), sec = (h,a,f)=>"\n*"+h+" ("+a.length+")*\n"+(a.length ? v23Lines(a, 10, f) : "• None")+"\n";
   return "*"+(u.name||"")+"*, week of "+shortDate(w.mon)+"\n"
-    + sec("Done last week", s.done, x=>(x.who ? x.who+": " : "")+String(x.t).replace(/\s+/g," ").slice(0,110)) + sec("Overdue", s.late, v23It) + sec("Due this week", s.week, v23It);
+    + sec("Done last week", s.done, x=>(x.who ? x.who+": " : "")+String(x.t).replace(/\s+/g," ").slice(0,110)) + sec("Overdue", s.late, v23It) + sec("Due this week", s.week, v23It)
+    + (s.old ? "\nOpen from earlier months: "+s.old+"\n" : "");
 }
 function v23Phone(u){
   const d = [u.phone, u.username].map(x=>String(x||"").replace(/[\s+()-]/g,"")).find(x=>/^(91)?[6-9]\d{9}$/.test(x)) || "";
@@ -6032,6 +6037,36 @@ function v24Hide(){
   document.querySelectorAll(".v24-snap,.v24-pill").forEach(x=>{ (x._cls||[]).forEach(c=>document.body.classList.remove(c)); x.remove(); });
 }
 function v24Clear(){ try{ Object.keys(localStorage).forEach(k=>{ if(k.indexOf(V24_KEY)===0) localStorage.removeItem(k); }); }catch(e){} }
+/* ===== V77.24 Home shows this month =====
+   Belongs to this month, or is due in it or after. Anything older is never
+   changed or removed: it is one tap away under "from before". */
+function v25Now(x){ return x.month===TODAY_MONTH || String(x.due||"").slice(0,7) >= TODAY_MONTH; }
+function v25MonthName(){ return ["January","February","March","April","May","June","July","August","September","October","November","December"][+TODAY_MONTH.slice(5,7)-1]; }
+function v25Before(){ return v4AllOpen().concat(v25LeadAll()).filter(x=>!v25Now(x)).sort((a,b)=>a.due<b.due ? 1 : a.due>b.due ? -1 : 0); }
+/* whose OKRs for this month are not in Pulse */
+function v25Missing(){
+  const own = u => (DB.teamMbo||[]).some(r=>r && r.ownerId===u.id && r.month===TODAY_MONTH);
+  const people = ME.role==="PM" ? [userById(ME.id)].filter(Boolean).concat(tmLeads().filter(u=>u.id!==ME.id)) : [userById(ME.id)].filter(Boolean);
+  return people.filter(u=>!own(u)).map(u=>u.name).concat(
+    v4MyNgos().filter(n=>(n.partnership||"Active")==="Active" && !(DB.mbo||[]).some(r=>r && r.ngoId===n.id && r.month===TODAY_MONTH)).map(n=>n.short||n.name));
+}
+function v25Chips(c){
+  const n = v16Filter(v25Before()).length, m = v25Missing().length, month = esc(v25MonthName());
+  return (c.later ? `<button class="v13-chip" onclick="v4OpenNotifs('later')"><b>${c.later}</b> later</button>` : "")
+    + (n ? `<button class="v13-chip" onclick="v25OpenBefore()"><b>${n}</b> from before</button>` : "")
+    + (m ? `<button class="v13-chip" onclick="v25OpenMissing()"><b>${m}</b> without ${month}</button>` : "");
+}
+function v25OpenBefore(){
+  const a = v16Filter(v25Before());
+  v4OpenSheet("Before "+v25MonthName(), a.length ? `<div class="v14-hint" style="margin:0 0 10px">Still open from earlier months. Nothing was removed.</div><div class="v-list">${a.map(v4DlRow).join("")}</div>`
+    : `<div class="v-calm">Nothing open from earlier months.</div>`);
+}
+function v25OpenMissing(){
+  const a = v25Missing();
+  v4OpenSheet("No "+v25MonthName()+" OKRs yet", `<div class="v14-hint" style="margin:0 0 10px">Pulse has no ${esc(v25MonthName())} OKRs for these. Check that the sheet has a ${esc(v25MonthName())} section, or link it.</div>
+    <div class="v-list">${a.map(t=>`<div class="v-row"><div class="v-row-main"><div class="v-row-t">${esc(t)}</div></div></div>`).join("")}</div>
+    <button class="v-btn primary v14-wide" style="margin-top:14px" onclick="v20Refresh()">Linked sheets</button>`);
+}
 /* ===== V77.16 Home filter + NGO row ===== */
 const V16 = { f:undefined, xl:false };
 /* the Excel library (860 KB) loads after the page is up, not before it */
@@ -6139,6 +6174,7 @@ function v13Key(x){ return x.kind+"|"+x.id; }
 function v13Queue(list){
   let q = list.filter(x=>x.bucket==="late" || x.bucket==="today"), week = false;
   if(!q.length){ q = list.filter(x=>x.bucket==="week"); week = true; }
+  if(!q.length) q = list.filter(x=>x.bucket==="later");
   q = q.slice().sort((a,b)=>(V13.skip[v13Key(a)]||0)-(V13.skip[v13Key(b)]||0));
   return { q, week };
 }
@@ -6157,17 +6193,17 @@ function pageV13Home(){
   const { q, week } = v13Queue(list);
   const doneN = v4DoneToday().length;
   const ngos = v4MyNgos(), stats = ngos.map(n=>v4NgoStats(n.id));
-  const lateNgos = stats.filter(x=>x.late).length;
+  const lateNgos = new Set(v4Deadlines().filter(x=>x.ngoId && x.bucket==="late").map(x=>x.ngoId)).size;
   const date = new Date().toLocaleDateString("en-IN",{ weekday:"long", day:"numeric", month:"short" });
   const urgent = c.late + c.today;
   const head = urgent ? `<span>${urgent} ${urgent===1?"thing":"things"}</span><br>need you now`
-    : c.week ? `<span>All clear</span><br>for today` : `<span>All clear</span><br>enjoy the calm`;
-  const sub = q.length ? (week ? "Coming up this week. Swipe right when done." : "Swipe right when done, left to skip")
-    : "Nothing due this week";
+    : list.length ? `<span>${list.length} ${list.length===1?"thing":"things"}</span><br>for ${esc(v25MonthName())}` : `<span>All clear</span><br>enjoy the calm`;
+  const sub = q.length ? (week ? "Coming up next. Swipe right when done." : "Swipe right when done, left to skip")
+    : "Nothing open for "+v25MonthName();
   const segN = Math.min(10, doneN + q.length);
   const seg = segN ? `<div class="v13-seg">${Array.from({length:segN},(_,i)=>`<i class="${i<doneN?"f":""}"></i>`).join("")}</div>` : "";
   const chips = [["late",c.late,"overdue"],["today",c.today,"today"],["week",c.week,"this week"]].filter(p=>p[1])
-    .map(p=>`<button class="v13-chip c-${p[0]}" onclick="v4OpenNotifs('${p[0]}')"><b>${p[1]}</b> ${p[2]}</button>`).join("");
+    .map(p=>`<button class="v13-chip c-${p[0]}" onclick="v4OpenNotifs('${p[0]}')"><b>${p[1]}</b> ${p[2]}</button>`).join("") + v25Chips(c);
   const stack = q.length ? q.slice(0,3).map(v16Card).join("")
     : `<div class="v13-clear">${vi("check")}<b>You're all caught up</b><span>${doneN ? doneN+" done today. " : ""}New items show up here.</span></div>`;
   let diary = "";
@@ -6379,7 +6415,7 @@ function v4OpenNotifs(focus){
   + (c.old ? `<div class="v-ngroup">Older, still open · ${c.old}</div>
       <div class="v-list">${list.filter(x=>x.bucket==="old").slice(0,8).map(v4DlRow).join("")}</div>
       ${c.old>8?`<button class="v-btn ghost" style="margin-top:8px" onclick="v4CloseSheet();go('myokr')">Review all in My OKRs</button>`:""}` : "");
-  v4OpenSheet("Notifications", body + `<div class="v-muted" style="font-size:11px;text-align:center;margin-top:18px">Pulse V77.23</div>`);
+  v4OpenSheet("Notifications", body + `<div class="v-muted" style="font-size:11px;text-align:center;margin-top:18px">Pulse V77.24</div>`);
   v4PushCheck();
   if(focus) setTimeout(()=>{ const g = el("v4n-"+focus); if(g) g.scrollIntoView({ behavior:"smooth", block:"start" }); }, 260);
 }
@@ -7116,7 +7152,7 @@ function pageV4More(){
   </div>
   <div class="v-list" style="margin-top:12px">${rows}</div>
   ${tools ? v4Sec("Programme tools") + `<div class="v-grid c2 v-stagger">${tools}</div>` : ""}
-  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.23</div>`;
+  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.24</div>`;
 }
 
 /* V75: the entrance animation plays when a page opens, not on every
