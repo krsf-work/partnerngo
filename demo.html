@@ -1957,6 +1957,9 @@ button.v-obj-h{padding:16px;gap:14px}
 @keyframes v5-ripple{from{opacity:.7;transform:scale(1)}to{opacity:0;transform:scale(1.9)}}
 @media (prefers-reduced-motion:reduce){.v5-hero,.v-grp,.v5-bar i{animation:none}.v-item.leave{transition:none}}
 /* V77 overview */
+.v26-l{display:flex;gap:8px}.v26-fix{padding:0 14px;height:42px;color:var(--v-primary)}.v26-l .v12-lang{height:42px;min-width:44px}
+.v26-box{margin-top:10px;padding:12px 14px;border-radius:14px;background:#f1edfd}.v26-box small{font-size:12px;font-weight:700;color:var(--v-primary)}.v26-box p{margin:4px 0 12px;font-size:15px;line-height:1.45;color:var(--v-n900);overflow-wrap:anywhere}
+.v26-acts{display:flex;gap:10px}.v26-acts .v-btn{flex:1;height:44px;justify-content:center}
 .v13-chips{flex-wrap:wrap}.v-dot[hidden]{display:none!important}
 .v23-go{display:inline-flex;align-items:center;gap:4px;border:0;background:none;color:inherit;font:inherit;font-weight:600;padding:12px 0;margin:-12px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .v23-p{padding:14px;margin:0 0 10px;border-radius:18px;background:var(--v-surface);box-shadow:0 1px 3px rgba(18,23,38,.08)}
@@ -6070,6 +6073,81 @@ function v25OpenMissing(){
     <div class="v-list">${a.map(t=>`<div class="v-row"><div class="v-row-main"><div class="v-row-t">${esc(t)}</div></div></div>`).join("")}</div>
     <button class="v-btn primary v14-wide" style="margin-top:14px" onclick="v20Refresh()">Linked sheets</button>`);
 }
+/* ===== V77.25 simple tidy for the diary =====
+   Runs on the phone; the text goes nowhere. Suggests only: the entry changes
+   when the person taps Use, and is saved only by Save. Rules stay narrow, so a
+   name or a Gujarati or Hindi word is never rewritten. */
+const V26 = { src:null, out:"", slot:null };
+const V26_TYPO = { teh:"the", hte:"the", adn:"and", nad:"and", recieve:"receive", recieved:"received", recieving:"receiving", seperate:"separate",
+  seperately:"separately", definately:"definitely", occured:"occurred", untill:"until", tommorow:"tomorrow", tommorrow:"tomorrow", tomorow:"tomorrow",
+  yesturday:"yesterday", begining:"beginning", beleive:"believe", acheive:"achieve", acheived:"achieved", goverment:"government", managment:"management",
+  commitee:"committee", comittee:"committee", benificiary:"beneficiary", benificiaries:"beneficiaries", beneficary:"beneficiary", benefitiary:"beneficiary",
+  discusion:"discussion", disscussed:"discussed", disscussion:"discussion", discused:"discussed", meetting:"meeting", meting:"meeting", proposel:"proposal",
+  documnet:"document", documnets:"documents", reciept:"receipt", reciepts:"receipts", recomend:"recommend", recomended:"recommended", sucessful:"successful",
+  sucessfully:"successfully", succesful:"successful", succesfully:"successfully", neccessary:"necessary", necesary:"necessary", calender:"calendar",
+  wich:"which", becuase:"because", becasue:"because", thier:"their", alot:"a lot", prepration:"preparation", preperation:"preparation", reveiw:"review",
+  reveiwed:"reviewed", shedule:"schedule", sheduled:"scheduled", collegue:"colleague", collegues:"colleagues", agriculutre:"agriculture",
+  dont:"don't", doesnt:"doesn't", didnt:"didn't", isnt:"isn't", wasnt:"wasn't", werent:"weren't", couldnt:"couldn't", wouldnt:"wouldn't",
+  shouldnt:"shouldn't", hasnt:"hasn't", havent:"haven't", hadnt:"hadn't", arent:"aren't", cannt:"can't" };
+const V26_CAP = { ngo:"NGO", ngos:"NGOs", okr:"OKR", okrs:"OKRs", mbo:"MBO", mou:"MoU", csr:"CSR", krsf:"KRSF", fpo:"FPO", fpos:"FPOs", shg:"SHG", shgs:"SHGs" };
+const V26_DAY = /\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|april|june|july|august|september|october|november|december|gujarat|gujarati|hindi|english|ahmedabad|india)\b/g;
+function v26Tidy(text){
+  const keep = [];
+  const line = raw => {
+    /* links, emails and file names stay exactly as typed */
+    let t = raw.replace(/(?:https?:\/\/|www\.)\S+|\S+@\S+\.\S+|\b[\w-]+\.(?:xlsx?|docx?|pptx?|pdf|csv|jpe?g|png|com|org|in|net)\b/gi, m => { keep.push(m); return "" + (keep.length-1) + ""; });
+    t = t.replace(/[ \t ]+/g, " ").trim();
+    if(!t) return "";
+    t = t.replace(/ +([,;!?।]|\.(?![\d.]))/g, "$1");
+    t = t.replace(/([,;])(?=[A-Za-zऀ-૿])/g, "$1 ").replace(/([!?।])(?=[A-Za-zऀ-૿])/g, "$1 ");
+    t = t.replace(/([a-z]{2}\.)(?=[A-Z])/g, "$1 ").replace(/,{2,}/g, ",").replace(/!{2,}/g, "!").replace(/\?{2,}/g, "?");
+    t = t.replace(/[A-Za-z]+(?:['’][A-Za-z]+)?/g, w => {
+      const l = w.toLowerCase(), has = (o) => Object.prototype.hasOwnProperty.call(o, l);
+      if(w === l && has(V26_CAP)) return V26_CAP[l];
+      if(!has(V26_TYPO) || (w !== l && w !== l[0].toUpperCase()+l.slice(1))) return w;
+      const r = V26_TYPO[l]; return w === l ? r : r[0].toUpperCase()+r.slice(1);
+    });
+    t = t.replace(/(^|[ ,;(])i(?=(?: [A-Za-z]|,|['’](?:m|ve|ll|d)\b|$))/g, "$1I").replace(/(^|[ ,;(])[iI]m(?= )/g, "$1I'm").replace(/(^|[ ,;(])[iI]ve(?= )/g, "$1I've");
+    t = t.replace(/\b(the|a|an|to|and|of|in|with|for|is|was|at|from|we)( \1)+\b/gi, "$1");
+    t = t.replace(/\b([Aa]) (?=(?:NGO|MBO|MoU|FPO|SHG|OKR)s?\b)/g, "$1n ");
+    t = t.replace(/\b([Aa]) (?=(?:hour|hourly|honest|update|issue|idea|agreement|officer|office|email|event|agenda|action|activity|overview|estimate|invoice|application|assessment|agency|expert|order|organisation|organization|opportunity)\b)/g, "$1n ");
+    t = t.replace(V26_DAY, m => m[0].toUpperCase()+m.slice(1));
+    /* first letter of each sentence */
+    t = t.replace(/^((?:[-•*] ?|\d+[.)] ?)?)([a-z])/, (m,a,b) => a + b.toUpperCase());
+    t = t.replace(/([A-Za-z.0-9]*)([.!?]) ([a-z])/g, (m,w,p,c) => p==="." && (/^(e\.?g|i\.?e|etc|vs|approx|no|nos|rs|mr|mrs|ms|dr|prof|st|sr|jr|a\.m|p\.m|am|pm|dept|govt|min|hrs|pvt|ltd|[a-z])$/i.test(w) || /\.$/.test(w)) ? m : w+p+" "+c.toUpperCase());
+    /* full stop at the end of a real sentence, not of a short label or a list */
+    if(t.split(" ").length >= 4 && !/^[-•*]|^\d+[.)]/.test(t) && /[A-Za-z0-9)'"%ऀ-ॣ०-९઀-૿]$/.test(t))
+      t += /[ऀ-ॿ]$/.test(t) ? "।" : ".";
+    return t.replace(/(\d+)/g, (m,i) => keep[+i]);
+  };
+  return String(text||"").replace(/[]/g, "").replace(/\r\n?/g, "\n").split("\n").map(line).join("\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, 2000);
+}
+function v26Clear(){ V26.src = null; V26.out = ""; V26.slot = null; }
+function v26Draw(){ const b = el("v26Box"); if(b) b.innerHTML = v26Html(); }
+function v26Html(){
+  if(V26.src === null || V26.slot !== V12.slot) return "";
+  return `<div class="v26-box"><small>Suggested</small><p>${esc(V26.out).replace(/\n/g, "<br>")}</p>
+    <div class="v26-acts"><button class="v-btn" onclick="v26Keep()">Keep mine</button><button class="v-btn primary" onclick="v26Use()">Use</button></div></div>`;
+}
+function v26Fix(){
+  /* a late word from the mic must not land on top of the suggestion */
+  if(V12.rec){ V12.rec.onresult = null; v12StopMic(); const b = el("v12Mic"); if(b) b.classList.remove("on"); }
+  const ta = el("v12Txt"); if(!ta) return;
+  const t = ta.value; V12.draft = t; v26Clear();
+  if(!t.trim()){ v26Draw(); toast("Speak or type something first"); return; }
+  const out = v26Tidy(t);
+  if(out === t.trim()){ v26Draw(); toast("Nothing to tidy"); return; }
+  V26.src = t; V26.out = out; V26.slot = V12.slot; v26Draw();
+  const b = el("v26Box"); if(b && b.scrollIntoView) b.scrollIntoView({ block:"nearest", behavior:"smooth" });
+}
+function v26Keep(){ v26Clear(); v26Draw(); }
+function v26Use(){
+  const ta = el("v12Txt");
+  if(ta && V26.src !== null && V26.slot === V12.slot && ta.value === V26.src){ ta.value = V26.out; V12.draft = V26.out; toast("Tidied. Now tap " + (v12Entry(v12Hours(), V12.slot) ? "Update" : "Save")); }
+  v26Clear(); v26Draw();
+}
+/* typing again makes the suggestion out of date */
+function v26Typed(v){ V12.draft = v; if(V26.src !== null && v !== V26.src){ v26Clear(); v26Draw(); } }
 /* ===== V77.16 Home filter + NGO row ===== */
 const V16 = { f:undefined, xl:false };
 /* the Excel library (860 KB) loads after the page is up, not before it */
@@ -6418,7 +6496,7 @@ function v4OpenNotifs(focus){
   + (c.old ? `<div class="v-ngroup">Older, still open · ${c.old}</div>
       <div class="v-list">${list.filter(x=>x.bucket==="old").slice(0,8).map(v4DlRow).join("")}</div>
       ${c.old>8?`<button class="v-btn ghost" style="margin-top:8px" onclick="v4CloseSheet();go('myokr')">Review all in My OKRs</button>`:""}` : "");
-  v4OpenSheet("Notifications", body + `<div class="v-muted" style="font-size:11px;text-align:center;margin-top:18px">Pulse V77.24</div>`);
+  v4OpenSheet("Notifications", body + `<div class="v-muted" style="font-size:11px;text-align:center;margin-top:18px">Pulse V77.25</div>`);
   v4PushCheck();
   if(focus) setTimeout(()=>{ const g = el("v4n-"+focus); if(g) g.scrollIntoView({ behavior:"smooth", block:"start" }); }, 260);
 }
@@ -6618,12 +6696,13 @@ function v12DiaryCard(){
   return `<div class="v-card v12-diary">${head}
     <div class="v12-q">${cur ? "Your entry for" : "What did you do"} <b>${V12_LONG[sel]}</b>${cur ? "" : "?"}</div>
     <div class="v12-in">
-      <textarea id="v12Txt" rows="2" maxlength="2000" placeholder="${SR ? "Tap the mic and speak, or type" : "Type, or use the mic on your keyboard"}" oninput="V12.draft=this.value">${esc(text)}</textarea>
+      <textarea id="v12Txt" rows="2" maxlength="2000" placeholder="${SR ? "Tap the mic and speak, or type" : "Type, or use the mic on your keyboard"}" oninput="v26Typed(this.value)">${esc(text)}</textarea>
       ${SR ? `<button class="v12-mic ${V12.rec?"on":""}" id="v12Mic" onclick="v12Mic()" aria-label="Speak">${v12MicSvg()}</button>` : ""}
     </div>
+    <div id="v26Box" aria-live="polite">${V26.src === text ? v26Html() : ""}</div>
     <div class="v12-tags">${v12Tags().map(t => `<button class="v12-tag ${t===tag?"on":""}" onclick="v12Tag('${jsArg(t)}')">${esc(t)}</button>`).join("")}</div>
     <div class="v12-act">
-      ${SR ? `<button class="v12-lang" onclick="v12NextLang()" aria-label="Speaking language">${lang[1]}</button>` : "<span></span>"}
+      <div class="v26-l">${SR ? `<button class="v12-lang" onclick="v12NextLang()" aria-label="Speaking language">${lang[1]}</button>` : ""}<button class="v12-lang v26-fix" onclick="v26Fix()" aria-label="Fix spelling and punctuation">Fix</button></div>
       <button class="v-btn primary" onclick="v12Save()">${cur ? "Update" : "Save"}</button>
     </div>
   </div>`;
@@ -7155,7 +7234,7 @@ function pageV4More(){
   </div>
   <div class="v-list" style="margin-top:12px">${rows}</div>
   ${tools ? v4Sec("Programme tools") + `<div class="v-grid c2 v-stagger">${tools}</div>` : ""}
-  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.24</div>`;
+  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.25</div>`;
 }
 
 /* V75: the entrance animation plays when a page opens, not on every

@@ -1,5 +1,9 @@
 # Changelog
 
+## V77.25 — 2026-12-01
+
+- Added: Fix in the diary suggests tidier text (capitals, spaces, punctuation, common misspellings). It runs on the phone, changes nothing until Use, and saves nothing until Save.
+
 ## V77.24 — 2026-12-01
 
 - Changed: Home, the bell, the 9 am reminder and follow-ups show this month (its OKRs, or anything due in it or later). Older open items are kept under "from before"; nothing is deleted or changed.
