@@ -3622,7 +3622,7 @@ const APL_FOLDER_COLORS = ["c-green","c-amber","c-blue","c-red","c-violet"];
    count badge on the Documents nav item (docsNavCount -> docsExpiringCount)
    and in full on the Documents page. */
 function tmOverdueCount(){
-  return visibleTeamMbo().filter(r=>tmBucket(r, TODAY_ISO)==="overdue").length;
+  return visibleTeamMbo().filter(r=>v27On(r.month) && tmBucket(r, TODAY_ISO)==="overdue").length;
 }
 
 /* The Dashboard rail, beside the Partner NGOs table. Shows what is slipping
@@ -4087,6 +4087,7 @@ function latestDataMonth(){
 }
 
 function bootApp(){
+  V27.past = false;
   // user chip
   el("meAv").textContent = ME.avatar;
   el("meName").textContent = ME.name;
@@ -4578,13 +4579,12 @@ function v4Arg(s){ return jsArg(s); }
 function v4NgoMonths(ngoId){
   const s = new Set();
   (DB.mbo||[]).forEach(r=>{ if(r && r.ngoId===ngoId && r.month) s.add(r.month); });
-  return [...s].sort().reverse();
+  return v27Months([...s]);
 }
 function v4NgoStats(ngoId){
-  const months = v4NgoMonths(ngoId);
-  const m = months.find(x=>x<=TODAY_MONTH) || months[0] || null;
+  const m = TODAY_MONTH;
   const krs = m ? (DB.mbo||[]).filter(r=>r && r.ngoId===ngoId && r.month===m) : [];
-  const tasks = (DB.tasks||[]).filter(t=>t && t.ngoId===ngoId);
+  const tasks = (DB.tasks||[]).filter(t=>t && t.ngoId===ngoId && v27Due(t));
   const open = tasks.filter(t=>t.status!=="Done");
   const late = open.filter(t=>t.due && v4DaysTo(t.due)<0).length;
   const b = DB.budgets && DB.budgets[ngoId];
@@ -4602,9 +4602,7 @@ function v4RowsOf(personId){
   return visibleTeamMbo().filter(r=>r && r.ownerId===personId);
 }
 function v4DefaultMonth(rows){
-  const ms = [...new Set(rows.map(r=>r.month).filter(Boolean))].sort();
-  const past = ms.filter(m=>m<=TODAY_MONTH);
-  return past.length ? past[past.length-1] : (ms[ms.length-1] || TODAY_MONTH);
+  return TODAY_MONTH;
 }
 function v4People(){
   const ids = new Set(visibleTeamMbo().map(r=>r.ownerId));
@@ -4961,7 +4959,7 @@ function v4DoneToday(){
     if(!r || r.status!=="Done" || r.editedAt!==TODAY_ISO || !mine.has(r.ngoId)) return;
     out.push({ kind:"ngokr", id:r.id, title:r.kr || "Key result", sub:(ngoById(r.ngoId)||{}).short || "NGO", ngoId:r.ngoId });
   });
-  return out;
+  return out.filter(x=>{ const r = x.kind==="task" ? null : (DB[x.kind==="ngokr" ? "mbo" : "teamMbo"]||[]).find(y=>y && y.id===x.id); return !r || v27On(r.month); });
 }
 function v4HomeFilter(x){
   const f = V4.homeNgo || "";
@@ -5941,7 +5939,7 @@ function v23Sum(u){
   return { done:r.filter(x=>x.done && x.done>=w.pmon && x.done<=w.psun),
     late:r.filter(x=>x.done===null && x.due && x.due<TODAY_ISO && v25Now(x)).sort(by),
     old:r.filter(x=>x.done===null && x.due && !v25Now(x)).length,
-    week:r.filter(x=>x.done===null && x.due>=TODAY_ISO && x.due<=w.sun).sort(by) };
+    week:r.filter(x=>x.done===null && v25Now(x) && x.due>=TODAY_ISO && x.due<=w.sun).sort(by) };
 }
 /* newest change on an NGO's OKRs, actions or debit notes; null = nothing dated */
 function v23Last(id){
@@ -5965,8 +5963,7 @@ function v23FollowText(x){
 function v23SumText(u){
   const s = v23Sum(u), w = v23Week(), sec = (h,a,f)=>"\n*"+h+" ("+a.length+")*\n"+(a.length ? v23Lines(a, 10, f) : "• None")+"\n";
   return "*"+(u.name||"")+"*, week of "+shortDate(w.mon)+"\n"
-    + sec("Done last week", s.done, x=>(x.who ? x.who+": " : "")+String(x.t).replace(/\s+/g," ").slice(0,110)) + sec("Overdue", s.late, v23It) + sec("Due this week", s.week, v23It)
-    + (s.old ? "\nOpen from earlier months: "+s.old+"\n" : "");
+    + sec("Done last week", s.done, x=>(x.who ? x.who+": " : "")+String(x.t).replace(/\s+/g," ").slice(0,110)) + sec("Overdue", s.late, v23It) + sec("Due this week", s.week, v23It);
 }
 function v23Phone(u){
   const d = [u.phone, u.username].map(x=>String(x||"").replace(/[\s+()-]/g,"")).find(x=>/^(91)?[6-9]\d{9}$/.test(x)) || "";
@@ -6018,7 +6015,7 @@ function v24Save(){
     if(!ME || CUR_PAGE!=="home" || !fb.auth.currentUser || fb.auth.currentUser.uid!==u.uid) return;
     try{
       const a = el("app").cloneNode(true); v24Clean(a); const b = el("v4Tabbar").cloneNode(true); v24Clean(b);
-      const s = JSON.stringify({ day:TODAY_ISO, html:a.innerHTML, bar:b.innerHTML, body:document.body.className });
+      const s = JSON.stringify({ v:7726, day:TODAY_ISO, html:a.innerHTML, bar:b.innerHTML, body:document.body.className });
       if(s.length < 400000) localStorage.setItem(V24_KEY+u.uid, s);
     }catch(e){}
   }, 1200);
@@ -6027,7 +6024,7 @@ function v24Show(uid){
   try{
     if(ME || document.querySelector(".v24-snap")) return;
     const role = JSON.parse(localStorage.getItem(ROLE_KEY+uid) || "null"); if(!role || role.team!==true) return;
-    const o = JSON.parse(localStorage.getItem(V24_KEY+uid) || "null"); if(!o || v4DaysTo(o.day) < -3) return;
+    const o = JSON.parse(localStorage.getItem(V24_KEY+uid) || "null"); if(!o || o.v!==7726 || String(o.day).slice(0,7)!==TODAY_MONTH || v4DaysTo(o.day) < -3) return;
     const doc = new DOMParser().parseFromString('<div id="app">'+o.html+'</div><nav class="v-tabbar">'+o.bar+'</nav>', "text/html");
     v24Clean(doc.body);
     const w = document.createElement("div"); w.className = "v24-snap"; w.setAttribute("inert",""); w.setAttribute("aria-hidden","true");
@@ -6046,7 +6043,7 @@ function v24Clear(){ try{ Object.keys(localStorage).forEach(k=>{ if(k.indexOf(V2
 /* ===== V77.24 Home shows this month =====
    Belongs to this month, or is due in it or after. Anything older is never
    changed or removed: it is one tap away under "from before". */
-function v25Now(x){ return x.month===TODAY_MONTH || String(x.due||"").slice(0,7) >= TODAY_MONTH; }
+function v25Now(x){ return x.month ? x.month===TODAY_MONTH : String(x.due||"").slice(0,7) >= TODAY_MONTH; }
 function v25MonthName(){ return ["January","February","March","April","May","June","July","August","September","October","November","December"][+TODAY_MONTH.slice(5,7)-1]; }
 function v25Before(){ return v4AllOpen().concat(v25LeadAll()).filter(x=>!v25Now(x)).sort((a,b)=>a.due<b.due ? 1 : a.due>b.due ? -1 : 0); }
 /* whose OKRs for this month are not in Pulse */
@@ -6057,9 +6054,8 @@ function v25Missing(){
     v4MyNgos().filter(n=>(n.partnership||"Active")==="Active" && !(DB.mbo||[]).some(r=>r && r.ngoId===n.id && r.month===TODAY_MONTH)).map(n=>n.short||n.name));
 }
 function v25Chips(c){
-  const n = v16Filter(v25Before()).length, m = v25Missing().length, month = esc(v25MonthName());
+  const m = v25Missing().length, month = esc(v25MonthName());
   return (c.later ? `<button class="v13-chip" onclick="v4OpenNotifs('later')"><b>${c.later}</b> later</button>` : "")
-    + (n ? `<button class="v13-chip" onclick="v25OpenBefore()"><b>${n}</b> from before</button>` : "")
     + (m ? `<button class="v13-chip" onclick="v25OpenMissing()"><b>${m}</b> without ${month}</button>` : "");
 }
 function v25OpenBefore(){
@@ -6148,6 +6144,18 @@ function v26Use(){
 }
 /* typing again makes the suggestion out of date */
 function v26Typed(v){ V12.draft = v; if(V26.src !== null && v !== V26.src){ v26Clear(); v26Draw(); } }
+/* ===== V77.26 this month only =====
+   Earlier months are hidden, never changed or removed. "Past months" shows
+   them until Pulse is reopened. */
+const V27 = { past:false };
+function v27On(m){ return V27.past || !m || m >= TODAY_MONTH; }
+function v27Months(ms){ return [...new Set([TODAY_MONTH].concat(ms.filter(v27On)))].sort().reverse(); }
+function v27Due(t){ return t.status==="Done" || v27On(String(t.due||"").slice(0,7)); }
+function v27Toggle(){
+  V27.past = !V27.past; V4.myMonth = null; V4.ngoMonth = {}; NGO_OKR_MONTH = null; MBO_MONTH = {};
+  TM_FILTER.month = "recent"; render();
+  toast(V27.past ? "Past months are showing" : "Only "+v25MonthName()+" is showing");
+}
 /* ===== V77.16 Home filter + NGO row ===== */
 const V16 = { f:undefined, xl:false };
 /* the Excel library (860 KB) loads after the page is up, not before it */
@@ -6496,7 +6504,7 @@ function v4OpenNotifs(focus){
   + (c.old ? `<div class="v-ngroup">Older, still open · ${c.old}</div>
       <div class="v-list">${list.filter(x=>x.bucket==="old").slice(0,8).map(v4DlRow).join("")}</div>
       ${c.old>8?`<button class="v-btn ghost" style="margin-top:8px" onclick="v4CloseSheet();go('myokr')">Review all in My OKRs</button>`:""}` : "");
-  v4OpenSheet("Notifications", body + `<div class="v-muted" style="font-size:11px;text-align:center;margin-top:18px">Pulse V77.25</div>`);
+  v4OpenSheet("Notifications", body + `<div class="v-muted" style="font-size:11px;text-align:center;margin-top:18px">Pulse V77.26</div>`);
   v4PushCheck();
   if(focus) setTimeout(()=>{ const g = el("v4n-"+focus); if(g) g.scrollIntoView({ behavior:"smooth", block:"start" }); }, 260);
 }
@@ -6579,7 +6587,7 @@ function pageV4Ngo(id){
   const n = ngoById(id);
   if(!n || !visibleNgos().some(x=>x.id===id)) return `<div class="v-card">${v4Empty("building","NGO not found","It may have been removed, or it isn't assigned to you.",`<button class="v-btn" onclick="go('myngos')">Back to NGOs</button>`)}</div>`;
   const tab = V4.ngoTab[id] || "okr", st = v4NgoStats(id), can = canEditNgo(id);
-  const tasksOpen = (DB.tasks||[]).filter(t=>t && t.ngoId===id && t.status!=="Done").length;
+  const tasksOpen = (DB.tasks||[]).filter(t=>t && t.ngoId===id && t.status!=="Done" && v27Due(t)).length;
   const lead = (DB.users||[]).find(u=>u && u.id===n.aplId);
   let body = "";
   if(tab==="okr") body = v4NgoOkrTab(n, can);
@@ -6805,14 +6813,14 @@ function v4ObjGroups(rows, numKey, textKey){
 function v4NgoOkrTab(n, can){
   const months = v4NgoMonths(n.id);
   const m = V4.ngoMonth[n.id] && months.indexOf(V4.ngoMonth[n.id])>=0 ? V4.ngoMonth[n.id]
-          : (months.find(x=>x<=TODAY_MONTH) || months[0]);
+          : TODAY_MONTH;
   const rows = m ? (DB.mbo||[]).filter(r=>r && r.ngoId===n.id && r.month===m) : [];
   const done = rows.filter(r=>r.status==="Done").length;
   const bets = betsForNgo(n.id);
   const add = can ? `<span style="display:inline-flex;gap:8px;flex-wrap:wrap"><button class="v-btn sm" onclick="v14AddOkr('ngo:${jsArg(n.id)}')">${vi("upload","sm")} Upload</button><button class="v-btn sm primary" onclick="openMboModal('${jsArg(n.id)}')">${vi("plus","sm")} Add key results</button></span>` : "";
   let krHtml;
-  if(!months.length){
-    krHtml = `<div class="v-card">${v4Empty("target","No key results yet", can ? "Add this month's objectives and key results for "+esc(n.short)+"." : "Key results will appear once the NGO's lead adds them.", add)}</div>`;
+  if(!rows.length && months.length===1){
+    krHtml = `<div class="v-card">${v4Empty("target","No key results for "+monthLong(m), can ? "Add this month's objectives and key results for "+esc(n.short)+"." : "Key results will appear once the NGO's lead adds them.", add)}</div>`;
   } else {
     krHtml = `<div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
         <div class="v-chips" style="flex:1">${months.map(x=>`<button class="v-chip ${x===m?"on":""}" onclick="v4SetNgoMonth('${jsArg(n.id)}','${jsArg(x)}')">${monthLabel(x)}</button>`).join("")}</div>
@@ -6849,7 +6857,7 @@ function v4BetCard(b){
   </div>`;
 }
 function v4NgoActTab(n, can){
-  const all = (DB.tasks||[]).filter(t=>t && t.ngoId===n.id);
+  const all = (DB.tasks||[]).filter(t=>t && t.ngoId===n.id && (V27.past || v27On(String(t.due||"").slice(0,7))));
   const open = all.filter(t=>t.status!=="Done").sort((a,b)=>(a.due||"9")<(b.due||"9")?-1:1);
   const done = all.filter(t=>t.status==="Done");
   const add = can ? `<button class="v-btn sm primary" onclick="v4AddTask('${jsArg(n.id)}')">${vi("plus","sm")} Add action</button>` : "";
@@ -6920,7 +6928,7 @@ function pageV4MyOkr(){
   const pid = V4.myPerson && people.some(p=>p.id===V4.myPerson) ? V4.myPerson : ME.id;
   const isMe = pid===ME.id, person = people.find(p=>p.id===pid) || ME;
   const rows = v4RowsOf(pid);
-  const months = [...new Set(rows.map(r=>r.month).filter(Boolean))].sort().reverse();
+  const months = v27Months(rows.map(r=>r.month).filter(Boolean));
   const m = V4.myMonth && months.indexOf(V4.myMonth)>=0 ? V4.myMonth : v4DefaultMonth(rows);
   const cur = rows.filter(r=>r.month===m);
   const krs = cur.filter(r=>r.type==="kr"), acts = cur.filter(r=>r.type!=="kr");
@@ -6928,7 +6936,7 @@ function pageV4MyOkr(){
   const view = V4.myView==="act" ? "act" : "kr";
   const shown = view==="kr" ? krs : acts;
   const canAdd = isMe;
-  const old = rows.filter(r=>r.status!=="Done" && r.month<m && r.deadline && v4DaysTo(r.deadline)<0)
+  const old = !V27.past ? [] : rows.filter(r=>r.status!=="Done" && r.month<m && r.deadline && v4DaysTo(r.deadline)<0)
                   .sort((a,b)=>a.deadline<b.deadline?1:-1);
   const add = canAdd ? `<button class="v-btn sm primary" onclick="v4AddActionForm()">${vi("plus","sm")} Add action item</button>` : "";
   const counts = { prog: krs.filter(r=>r.status==="In Progress").length, not: krs.filter(r=>r.status==="Not Done").length,
@@ -6954,8 +6962,8 @@ function pageV4MyOkr(){
   </div></div>
   ${shown.length ? `<div class="v-stagger">${v4ObjGroups(shown,"objNum","objective").map(g=>
     v4ObjCard("m:"+pid+":"+m+":"+view, g, g.rows.map((r,i)=>v4MyRow(r, isMe || ME.role==="PM", !g.text && i===0)).join(""))).join("")}</div>`
-    : `<div class="v-card">${v4Empty(view==="kr"?"target":"checksq", view==="kr"?"No key results this month":"No action items this month",
-        view==="act" && canAdd ? "Add the things you need to get done, with a deadline." : "Pick another month above.", view==="act"?add:"")}</div>`}
+    : `<div class="v-card">${v4Empty(view==="kr"?"target":"checksq", view==="kr"?"No key results for "+monthLong(m):"No action items for "+monthLong(m),
+        view==="act" && canAdd ? "Add the things you need to get done, with a deadline." : "They show here once they are in the linked sheet or uploaded.", view==="act"?add:"")}</div>`}
   `}
   <div class="v-only-m" style="margin-top:12px">${add}</div>
   ${old.length ? v4Sec("Still open from earlier months", old.length) + `
@@ -7031,7 +7039,7 @@ function v4AddActionForm(){
   const rows = v4RowsOf(ME.id);
   const m = V4.myMonth || v4DefaultMonth(rows);
   const objs = [...new Set(rows.filter(r=>r.month===m && r.objective).map(r=>r.objective))];
-  const months = [...new Set([TODAY_MONTH, m].concat(rows.map(r=>r.month)))].filter(Boolean).sort().reverse().slice(0,8);
+  const months = v27Months([m].concat(rows.map(r=>r.month)).filter(Boolean)).slice(0,8);
   const body = `
     <div class="field"><label>What needs doing?</label><textarea id="v4aTitle" class="v-ta" style="min-height:70px" placeholder="e.g. Share the Q3 field report with SeSTA"></textarea></div>
     <div class="frow">
@@ -7208,6 +7216,7 @@ function pageV4More(){
     v14Targets().length ? v4NavRow("link", "Linked sheets", "Add or check OKR sheet links", "v20Refresh()") : "",
     v4IsTeam() && ME.role!=="Viewer" ? v4NavRow("checksq", "Weekly summary", "Done, overdue and due this week", "v23OpenWeek()") : "",
     pm ? v4NavRow("alert", "Needs attention", "Who to follow up with", "v23OpenFollow()") : "",
+    v4IsTeam() ? v4NavRow("cal", V27.past ? "Hide past months" : "Past months", V27.past ? "Earlier months are showing now" : "Hidden. Tap to show them in OKRs and NGOs", "v27Toggle()") : "",
     v4NavRow("key", "Change password", "Choose a new password", "v14ChangePw()"),
     pm ? v4NavRow("users", "Reset a password", "For anyone in the team or an NGO", "v14Logins()") : "",
     has("daily") ? v4NavRow("cal", "Daily sheet", "Hours and daily log", "go('daily')") : "",
@@ -7234,7 +7243,7 @@ function pageV4More(){
   </div>
   <div class="v-list" style="margin-top:12px">${rows}</div>
   ${tools ? v4Sec("Programme tools") + `<div class="v-grid c2 v-stagger">${tools}</div>` : ""}
-  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.25</div>`;
+  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.26</div>`;
 }
 
 /* V75: the entrance animation plays when a page opens, not on every
@@ -7343,14 +7352,14 @@ function blockIfNotMyNgo(ngoId){
   return false;
 }
 function ngoMboRows(){ const id=ngoUserNgoId(); return id ? (DB.mbo||[]).filter(r=>r && r.ngoId===id) : []; }
-function ngoTaskRows(){ const id=ngoUserNgoId(); return id ? (DB.tasks||[]).filter(t=>t && t.ngoId===id) : []; }
-function ngoOkrMonths(){ return [...new Set(ngoMboRows().map(r=>r.month).filter(Boolean))].sort().reverse(); }
+function ngoTaskRows(){ const id=ngoUserNgoId(); return id ? (DB.tasks||[]).filter(t=>t && t.ngoId===id && (V27.past || v27On(String(t.due||"").slice(0,7)))) : []; }
+function ngoOkrMonths(){ return v27Months(ngoMboRows().map(r=>r.month).filter(Boolean)); }
 /* default month: this month if it has key results, else the latest earlier one */
 function ngoSelMonth(){
   const ms = ngoOkrMonths();
   if(NGO_OKR_MONTH && ms.indexOf(NGO_OKR_MONTH)>=0) return NGO_OKR_MONTH;
   const cur = TODAY_ISO.slice(0,7);
-  return ms.indexOf(cur)>=0 ? cur : (ms.find(m=>m<cur) || ms[0] || "");
+  return cur;
 }
 function ngoPendingCount(){
   const m = ngoSelMonth();
@@ -7384,11 +7393,13 @@ function pageNgoOkr(){
   const months = ngoOkrMonths();
   const sel = ngoSelMonth();
   let html = ngoHead("My OKRs");
-  if(!months.length){
+  if(!ngoMboRows().length){
     return html + `<div class="nm-empty">No key results have been set for your organisation yet.<br>KRSF will add them here each month.</div>` + ngoTabs();
   }
   html += `<div class="nm-months">${months.map(m=>`<button class="nm-chip ${m===sel?'on':''}" onclick="NGO_OKR_MONTH='${jsArg(m)}';NGO_CMT_OPEN=null;render()">${monthLong(m)}</button>`).join("")}</div>`;
   const rows = ngoMboRows().filter(r=>r.month===sel);
+  const more = `<button class="nm-link" style="margin:14px 0" onclick="v27Toggle()">${V27.past ? "Hide" : "Show"} past months</button>`;
+  if(!rows.length) return html + `<div class="nm-empty">No key results for ${monthLong(sel)} yet.<br>KRSF will add them here.</div>` + more + ngoTabs();
   const done = rows.filter(r=>r.status==="Done").length;
   const notDone = rows.filter(r=>r.status==="Not Done").length;
   const prog = rows.length - done - notDone;
@@ -7409,7 +7420,7 @@ function pageNgoOkr(){
     html += `<div class="nm-obj"><div class="nm-obj-h"><div class="n">${esc(g.objNum||"•")}</div><div class="t">${esc(g.objective||"Objective")}</div></div>
       ${g.krs.map(ngoKrCard).join("")}</div>`;
   });
-  return html + ngoTabs();
+  return html + more + ngoTabs();
 }
 function ngoKrCard(k){
   const st = k.status==="Done" ? "Done" : k.status==="Not Done" ? "Not Done" : "Pending";
@@ -8759,8 +8770,8 @@ function ngoMboTab(ngoId){
   const all = (DB.mbo||[]).filter(r=>r.ngoId===ngoId);
 
   // months that have data, newest first  (V2: months[0] is default)
-  const months = [...new Set(all.map(r=>r.month))].sort().reverse();
-  const selMonth = MBO_MONTH[ngoId] || (months[0] || "");
+  const months = v27Months(all.map(r=>r.month).filter(Boolean));
+  const selMonth = months.indexOf(MBO_MONTH[ngoId])>=0 ? MBO_MONTH[ngoId] : TODAY_MONTH;
 
   const monthOpts = months.map(m=>
     `<option value="${m}" ${m===selMonth?'selected':''}>${monthLong(m)}</option>`).join("");
@@ -9110,7 +9121,7 @@ function tmRecentMonths(){
 
 function tmFilterRows(){
   const f = TM_FILTER;
-  const recent = f.month === "recent" ? tmRecentMonths() : null;
+  const recent = f.month === "recent" ? tmRecentMonths().slice(0, V27.past ? 2 : 1) : null;
   return visibleTeamMbo().filter(r=>{
     if(!r) return false;
     if(f.person && r.ownerId !== f.person) return false;
@@ -9186,8 +9197,8 @@ function pageTeamMbo(){
       ${isPM ? sel("person","Person",TM_FILTER.person,
           [{v:"",t:"Everyone"}].concat(tmLeads().map(u=>({v:u.id,t:u.name})))) : ""}
       ${sel("month","Month",TM_FILTER.month,
-          [{v:"recent",t:"Last 2 months"},{v:"",t:"All months"}]
-            .concat(months.map(m=>({v:m,t:monthLong(m)}))))}
+          [{v:"recent",t:V27.past ? "Last 2 months" : monthLong(TODAY_MONTH)},{v:"",t:"All months"}]
+            .concat(months.filter(v27On).map(m=>({v:m,t:monthLong(m)}))))}
       ${sel("priority","Priority",TM_FILTER.priority,
           [{v:"",t:"Any priority"},{v:"top",t:"Top priority only"}])}
       ${sel("status","Status",TM_FILTER.status,
@@ -9223,7 +9234,7 @@ function pageTeamMbo(){
     ? (isPM ? "No MBOs uploaded yet. Use <b>Upload MBO</b> to bring in a lead's spreadsheet."
             : "Nothing here yet — your MBO hasn't been uploaded.")
     : (TM_FILTER.month === "recent"
-        ? "Nothing for " + monthLong(tmRecentMonths()[1]) + " or "
+        ? "Nothing for "
           + monthLong(tmRecentMonths()[0]) + ". There is older MBO here — "
           + `<a href="#" onclick="tmSetFilter('month','');return false">show all months</a>.`
         : "Nothing matches these filters.");

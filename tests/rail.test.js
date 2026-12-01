@@ -38,7 +38,7 @@ const ROWS = [
   { id:'nd', ownerId:'u1', type:'kr',     title:'No deadline at all',  deadline:'',           status:'' }
 ];
 
-const F = loadFns(['tmDashRail','tmOverdueCount'], stubs(ROWS));
+const F = loadFns(['tmDashRail','tmOverdueCount'], Object.assign({ v27On:()=>true }, stubs(ROWS)));
 const html = F.tmDashRail();
 
 /* ---- what belongs in it ---- */

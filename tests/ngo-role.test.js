@@ -13,11 +13,11 @@ const DB = {
 };
 const NGO_ME = { id:'u_ngo', role:'NGO', name:'SeSTA', ngoIds:['n1'] };
 const FNS = ['PORTFOLIO_WIDE_ROLES','teamOf','effectiveNgoIds','myNgoIds','visibleNgos','canEdit','canEditNgo',
-  'ngoUserNgoId','ngoOwns','ngoMboRows','ngoTaskRows','ngoOkrMonths','ngoSelMonth'];
+  'ngoUserNgoId','ngoOwns','ngoMboRows','ngoTaskRows','ngoOkrMonths','ngoSelMonth','v27On','v27Months'];
 const ids = rows => Array.from(rows, r => r.id);
 
 function load(me, extra){
-  return loadFns(FNS, Object.assign({ DB, ME: me, TODAY_ISO:'2026-11-03',
+  return loadFns(FNS, Object.assign({ DB, ME: me, TODAY_ISO:'2026-11-03', TODAY_MONTH:'2026-11', V27:{ past:false },
     NGO_OKR_MONTH:null, toast(){} }, extra));
 }
 

@@ -26,7 +26,7 @@ const ALL = { person:'', month:'', priority:'', status:'', type:'' };
 function runRecent(rows, todayIso){
   const F = loadFns(['tmFilterRows','tmRecentMonths','tmPad'], {
     TM_FILTER: { person:'', month:'recent', priority:'', status:'', type:'' },
-    TODAY_ISO: todayIso,
+    TODAY_ISO: todayIso, V27: { past: runRecent.past !== false },
     visibleTeamMbo: () => rows
   });
   return Array.from(F.tmFilterRows(), r => r.id).sort();
@@ -51,6 +51,12 @@ const ROLL = [
 ];
 assert.deepStrictEqual(runRecent(ROLL, '2026-01-10'), ['dec','jan'],
   'January looks back to December of the previous year');
+
+/* V77.26: until past months are shown, only this month */
+runRecent.past = false;
+assert.deepStrictEqual(runRecent(SPAN, '2026-08-19'), ['aug']);
+assert.deepStrictEqual(runRecent(ROLL, '2026-01-10'), ['jan']);
+runRecent.past = true;
 
 const RM = loadFns(['tmRecentMonths','tmPad'], { TODAY_ISO: '2026-01-10' });
 assert.deepStrictEqual(Array.from(RM.tmRecentMonths()).sort(), ['2025-12','2026-01']);

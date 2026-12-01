@@ -83,9 +83,10 @@ function world(me){
   const all = F.v4AllOpen();
   assert.strictEqual((all.find(x => x.id === 'my-old')||{}).bucket, 'old');
   assert.strictEqual(all.length, list.length + 1);
-  assert.ok(F.v25Now({ month:'2026-10', due:'2026-11-20' }), 'moved into this month: stays');
+  assert.ok(!F.v25Now({ month:'2026-10', due:'2026-11-20' }), 'an earlier month\'s OKR is off Home whatever its date');
+  assert.ok(F.v25Now({ due:'2026-11-20' }) && !F.v25Now({ due:'2026-10-31' }), 'an action goes by its date');
   assert.ok(F.v25Now({ month:'2026-11', due:'2026-10-30' }), 'this month with an early date: stays');
-  assert.ok(F.v25Now({ month:'2026-12', due:'2026-12-05' }));
+  assert.ok(!F.v25Now({ month:'2026-12', due:'2026-12-05' }));
   assert.ok(!F.v25Now({ month:'2026-10', due:'2026-10-31' }));
   assert.strictEqual(by['k-timeline'], 'week');
   assert.strictEqual(by['k-monthend'], 'later');

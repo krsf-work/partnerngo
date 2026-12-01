@@ -1,5 +1,11 @@
 # Changelog
 
+## V77.26 — 2026-12-01
+
+- Changed: Home, OKRs, NGO pages, NGO logins, Team MBO and the 9 am reminder show this month only. Earlier months are hidden, not changed; Me > Past months (Show past months for NGO logins) shows them until Pulse is reopened.
+- Changed: a month with no key results says so instead of opening an earlier month.
+- Fixed: the opening picture is not used across versions or months.
+
 ## V77.25 — 2026-12-01
 
 - Added: Fix in the diary suggests tidier text (capitals, spaces, punctuation, common misspellings). It runs on the phone, changes nothing until Use, and saves nothing until Save.
