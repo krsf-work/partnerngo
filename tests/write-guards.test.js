@@ -76,6 +76,7 @@ const NOT_NGO_SCOPED = new Set([
   'dailySaveDay',        // the signed-in user's own day
   'dailyHomeSaveToday',  // same
   'v12Save',             // V77.12 diary: the signed-in user's own day (aplId = ME.id)
+  'v28Send',             // V77.27: sends the signed-in user's own diary hours (v12Save, dailySaveDay, v28Back)
   'dailyAddComment',     // PM commenting on a roll-up
   'saveApl','deleteApl','savePm','importBackup',  // Admin, PM only
   'saveRefFile','deleteRefFile',                  // shared reference library

@@ -1957,6 +1957,7 @@ button.v-obj-h{padding:16px;gap:14px}
 @keyframes v5-ripple{from{opacity:.7;transform:scale(1)}to{opacity:0;transform:scale(1.9)}}
 @media (prefers-reduced-motion:reduce){.v5-hero,.v-grp,.v5-bar i{animation:none}.v-item.leave{transition:none}}
 /* V77 overview */
+.v28-box{margin:0 0 14px}
 .v26-l{display:flex;gap:8px}.v26-fix{padding:0 14px;height:42px;color:var(--v-primary)}.v26-l .v12-lang{height:42px;min-width:44px}
 .v26-box{margin-top:10px;padding:12px 14px;border-radius:14px;background:#f1edfd}.v26-box small{font-size:12px;font-weight:700;color:var(--v-primary)}.v26-box p{margin:4px 0 12px;font-size:15px;line-height:1.45;color:var(--v-n900);overflow-wrap:anywhere}
 .v26-acts{display:flex;gap:10px}.v26-acts .v-btn{flex:1;height:44px;justify-content:center}
@@ -3097,6 +3098,7 @@ async function loadDB(){
       // not the raw cloud data — otherwise the echo-check and change-diff
       // both misfire on the first listener event / first save.
       DB_PARTS.forEach(p=>{ _lastSynced[p] = JSON.stringify(merged[p] ?? skeletonData()[p]); });
+      v28Keep(cacheLoad(), merged);
       cacheSave();
       return merged;
     }
@@ -3144,6 +3146,8 @@ function mergeRec(b, m, t){
   if(!isPlainObj(b) || !isPlainObj(m) || !isPlainObj(t)) return m;
   const out = Object.assign({}, t);
   new Set(Object.keys(b).concat(Object.keys(m))).forEach(k=>{
+    if(b[k]===undefined && Array.isArray(m[k]) && !m[k].length) return;   // an empty list is not a change
+    if(k==="hours" && isPlainObj(m[k]) && isPlainObj(t[k])){ out[k] = mergeRec(isPlainObj(b[k]) ? b[k] : {}, m[k], t[k]); return; }
     if(!jsonEq(b[k], m[k])){ if(m[k]===undefined) delete out[k]; else out[k] = m[k]; }
   });
   return out;
@@ -3195,7 +3199,7 @@ function normalizePart(part, raw){
   if(part==="dailyLogs"){
     incoming.forEach(r=>{
       if(r){ if(r.comments!==undefined) r.comments = toArr(r.comments);
-             if(!r.hours || typeof r.hours!=="object" || Array.isArray(r.hours)) r.hours = {}; }
+             r.hours = v28Hours(r.hours); }
     });
   }
   if(part==="bigBets"){
@@ -3406,7 +3410,7 @@ function migrateDB(db){
   db.dailyLogs.forEach(r=>{
     if(!r || typeof r!=="object") return;
     if(r.comments!==undefined) r.comments = toArr(r.comments);
-    if(!r.hours || typeof r.hours!=="object" || Array.isArray(r.hours)) r.hours = {};
+    r.hours = v28Hours(r.hours);
   });
   /* legacy budget category "Admin-Other" → "Other" */
   Object.keys(db.budgets||{}).forEach(k=>{
@@ -4623,7 +4627,7 @@ function v4Shell(){
       const b = el("v4Appbar"); if(b) b.classList.toggle("scrolled", window.scrollY > 48);
     }, { passive:true });
     document.addEventListener("keydown", e=>{ if(e.key==="Escape" && V4.sheetOpen) v4CloseSheet(); });
-    document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible"){ v4DailyReminder(false); v23Auto(3000); } });
+    document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible"){ v28Roll(); v4DailyReminder(false); v23Auto(3000); } });
   }
 }
 function v4TabItems(items){
@@ -6143,7 +6147,7 @@ function v26Use(){
   v26Clear(); v26Draw();
 }
 /* typing again makes the suggestion out of date */
-function v26Typed(v){ V12.draft = v; if(V26.src !== null && v !== V26.src){ v26Clear(); v26Draw(); } }
+function v26Typed(v){ V12.draft = v; v28Draft(v); if(V26.src !== null && v !== V26.src){ v26Clear(); v26Draw(); } }
 /* ===== V77.26 this month only =====
    Earlier months are hidden, never changed or removed. "Past months" shows
    them until Pulse is reopened. */
@@ -6323,6 +6327,7 @@ function pageV13Home(){
       <button class="v13-b no" onclick="v4OpenNotifs('late')" aria-label="See the full list">${vi("list")}</button>
     </div>` : ""}
   </div>
+  ${v28Box()}
   <div class="v13-tiles ${v7ActNgos().length ? "has-add" : ""}">${diary}${ME.role==="PM" ? v15MoneyTile(stats) : ngoTile}${v7ActNgos().length ? `<button class="v13-add" onclick="v7QuickAct()" aria-label="Add an action item for an NGO" title="Add an action item">${vi("plus")}</button>` : ""}</div>
   ${v16Row()}
   ${v7InstallCard()}
@@ -6394,9 +6399,10 @@ function v13DiaryRefresh(){
 }
 async function v13DiarySave(){
   const s = V12.slot;
-  await v12Save();
+  const ok = await v12Save();
+  if(ok === undefined) return;
   V13.diary = false; v4CloseSheet();
-  if(s !== null && V12_LONG[s]) toast("Diary saved for " + V12_LONG[s]);
+  if(ok && s !== null && V12_LONG[s]) toast("Diary saved for " + V12_LONG[s]);
 }
 function v13Ngos(){
   const ngos = v4MyNgos();
@@ -6504,7 +6510,7 @@ function v4OpenNotifs(focus){
   + (c.old ? `<div class="v-ngroup">Older, still open · ${c.old}</div>
       <div class="v-list">${list.filter(x=>x.bucket==="old").slice(0,8).map(v4DlRow).join("")}</div>
       ${c.old>8?`<button class="v-btn ghost" style="margin-top:8px" onclick="v4CloseSheet();go('myokr')">Review all in My OKRs</button>`:""}` : "");
-  v4OpenSheet("Notifications", body + `<div class="v-muted" style="font-size:11px;text-align:center;margin-top:18px">Pulse V77.26</div>`);
+  v4OpenSheet("Notifications", body + `<div class="v-muted" style="font-size:11px;text-align:center;margin-top:18px">Pulse V77.27</div>`);
   v4PushCheck();
   if(focus) setTimeout(()=>{ const g = el("v4n-"+focus); if(g) g.scrollIntoView({ behavior:"smooth", block:"start" }); }, 260);
 }
@@ -6642,6 +6648,97 @@ function v10Title(t){
   const tail = chips.length && !rest.slice(used).trim() ? chips.join("") : esc(rest);
   return `<span>${esc(head)}</span><small class="v10-d ${chips.length && tail.indexOf("<em>")===0 ? "chips" : ""}">${tail}</small>`;
 }
+/* ===== V77.27 diary safety =====
+   A small copy of every diary entry stays on this device until the server has
+   it. Nothing is put back unless the person taps "Put back". */
+function v28Key(){ const u = fb.auth && fb.auth.currentUser; return u ? "pulse:diaryKeep:"+u.uid : (ME ? "pulse:diaryKeep:"+ME.id : null); }
+function v28Get(){ try{ return JSON.parse(localStorage.getItem(v28Key()) || "{}") || {}; }catch(e){ return {}; } }
+function v28Set(o){ const k = v28Key(); if(!k) return; try{ if(Object.keys(o).length) localStorage.setItem(k, JSON.stringify(o)); else localStorage.removeItem(k); }catch(e){} }
+function v28Same(a, b){ return !!a && !!b && String(a.detail||"")===String(b.detail||"") && String(a.for||"")===String(b.for||""); }
+/* Firebase returns a nearly full day as a list: turn it back into hours */
+function v28Hours(h){
+  if(!h || typeof h!=="object") return {};
+  const out = {}; Object.keys(h).forEach(k=>{ if(h[k] && typeof h[k]==="object") out[k] = h[k]; }); return out;
+}
+function v28Row(rows, apl, date){ return (rows||[]).find(r=>r && r.aplId===apl && r.date===date); }
+/* before the offline copy is replaced: keep hours the server does not have */
+function v28Keep(old, now){
+  try{
+    const o = v28Get(); let n = 0;
+    ((old && old.dailyLogs) || []).forEach(r=>{
+      if(!r || !r.date || v4DaysTo(r.date) < -14) return;
+      const h = v28Hours(r.hours), s = v28Row(now.dailyLogs, r.aplId, r.date), sh = v28Hours(s && s.hours);
+      Object.keys(h).forEach(k=>{ const id = r.aplId+"|"+r.date+"|"+k; if(!sh[k] && !o[id] && (h[k].detail || h[k].for)){ o[id] = { for:h[k].for||"", detail:h[k].detail||"" }; n++; } });
+    });
+    if(n) v28Set(o);
+  }catch(e){}
+}
+function v28Put(date, hours){
+  if(window.SAHKAR_DEMO_DATA) return;
+  const o = v28Get(); Object.keys(hours).forEach(k=>{ o[ME.id+"|"+date+"|"+k] = { for:hours[k].for, detail:hours[k].detail, out:1 }; }); v28Set(o);
+}
+/* drop what the server now has; what is left is not safe yet */
+function v28Left(){
+  if(!ME) return [];
+  const o = v28Get(), left = []; let ch = false, rows = null;
+  try{ const j = _lastSynced.dailyLogs; if(j && j!=="__force__") rows = JSON.parse(j); }catch(e){}
+  Object.keys(o).forEach(id=>{
+    const p = id.split("|"); if(p[0]!==ME.id) return;
+    const r = rows && v28Row(rows, p[0], p[1]), s = r && v28Hours(r.hours)[p[2]];
+    if(rows && (v28Same(s, o[id]) || (s && !o[id].out))){ delete o[id]; ch = true; return; }
+    left.push({ id:id, date:p[1], h:p[2], e:o[id] });
+  });
+  if(ch) v28Set(o);
+  return left.sort((a,b)=>a.date<b.date ? -1 : a.date>b.date ? 1 : a.h-b.h);
+}
+/* true only when the server has every one of these hours */
+async function v28Send(date, hours){
+  const job = saveDB();
+  if(window.SAHKAR_DEMO_DATA){ await job; return true; }
+  await Promise.race([job, new Promise(ok=>setTimeout(ok, 12000))]).catch(()=>{});
+  job.then(()=>{ v28Left(); }).catch(()=>{});
+  const ids = Object.keys(hours).map(k=>ME.id+"|"+date+"|"+k), left = v28Left().map(x=>x.id);
+  return CLOUD_OK && !ids.some(i=>left.indexOf(i)>=0);
+}
+const V28_WAIT = "Not online yet. Kept on this device. Please keep Pulse open.";
+function v28Box(){
+  const a = v28Left(); if(!a.length) return "";
+  return `<div class="v26-box v28-box"><small>Not saved online yet</small><p>${a.map(x=>esc(shortDate(x.date)+", "+hourLabel(+x.h)+": "+(x.e.detail || x.e.for))).join("<br>")}</p>
+    <div class="v26-acts"><button class="v-btn" onclick="v28Drop()">Not needed</button><button class="v-btn primary" onclick="v28Back()">Put back</button></div></div>`;
+}
+async function v28Back(){
+  if(!v12Can()) return;
+  const a = v28Left(), days = {};
+  a.forEach(x=>{
+    let rec = dailyRec(ME.id, x.date);
+    if(!rec){ rec = { id:v28Id(ME.id, x.date), aplId:ME.id, date:x.date, hours:{}, comments:[], editedBy:ME.name, editedAt:TODAY_ISO }; DB.dailyLogs.push(rec); }
+    rec.hours = v28Hours(rec.hours);
+    const cur = rec.hours[x.h];
+    /* never replace newer writing: keep both */
+    if(!cur || !(cur.detail || cur.for)) rec.hours[x.h] = { for:x.e.for, detail:x.e.detail };
+    else if(!v28Same(cur, x.e)) rec.hours[x.h] = { for:cur.for||x.e.for, detail:(String(cur.detail||"")+" · "+x.e.detail).slice(0,2000) };
+    (days[x.date] = days[x.date] || {})[x.h] = rec.hours[x.h];
+  });
+  const o = v28Get(); a.forEach(x=>{ o[x.id] = { for:days[x.date][x.h].for, detail:days[x.date][x.h].detail, out:1 }; }); v28Set(o);
+  let ok = true;
+  for(const d of Object.keys(days)) ok = (await v28Send(d, days[d])) && ok;
+  render(); toast(ok ? "Put back. Saved online" : V28_WAIT);
+}
+function v28Drop(){ V13.diary = false; v4CloseSheet(); confirmAction("Remove this copy?", "The entries in this box will be removed from this device. They are not online.", ()=>{ const o = v28Get(); v28Left().forEach(x=>{ delete o[x.id]; }); v28Set(o); render(); }, "Remove", true); }
+function v28Id(apl, date){ return "dl_"+fbKey(apl)+"_"+date; }
+/* Pulse left open past midnight */
+function v28NewDay(){ return dailyIso(new Date())!==TODAY_ISO; }
+function v28DraftKey(){ return "pulse:diaryDraft:"+(ME ? ME.id : ""); }
+function v28Draft(text){ try{ if(text) localStorage.setItem(v28DraftKey(), JSON.stringify({ t:text, s:V12.slot })); else localStorage.removeItem(v28DraftKey()); }catch(e){} }
+let V28_READ = null;
+function v28Restore(){
+  if(V28_READ===ME.id) return; V28_READ = ME.id;
+  try{ const d = JSON.parse(localStorage.getItem(v28DraftKey()) || "null"); if(d && d.t && !V12.draft){ V12.draft = d.t; V12.slot = d.s; } }catch(e){}
+}
+function v28Roll(){
+  if(!ME || !DB || !v28NewDay() || V12.draft || !CLOUD_OK || !SAVE_OK || _saveRun || v23Busy() || v28Left().length || navigator.onLine===false) return;
+  location.reload();
+}
 /* ===== V77.12 quick diary ===== */
 const V12_SLOTS = [9, 11, 13, 15, 17];
 const V12_LABEL = { 9:"9–11", 11:"11–1", 13:"1–3", 15:"3–5", 17:"5–7" };
@@ -6683,6 +6780,7 @@ function v12Tags(){
 }
 function v12DiaryCard(){
   if(!v12Can() || !Array.isArray(DB.dailyLogs)) return "";
+  v28Restore();
   const hours = v12Hours(), now = v12NowSlot();
   const done = V12_SLOTS.filter(s => v12Entry(hours, s)).length;
   if(V12.slot === null || V12_SLOTS.indexOf(V12.slot) < 0) V12.slot = v12Pick(hours);
@@ -6718,7 +6816,7 @@ function v12DiaryCard(){
 function v12MicSvg(){
   return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 }
-function v12Select(s){ v12StopMic(); V12.slot = s; V12.draft = ""; V12.tag = null; render(); }
+function v12Select(s){ v12StopMic(); v28Draft(""); V12.slot = s; V12.draft = ""; V12.tag = null; render(); }
 function v12Tag(t){ const ta = el("v12Txt"); if(ta) V12.draft = ta.value; const hours = v12Hours(), cur = v12Entry(hours, V12.slot);
   const now = V12.tag !== null ? V12.tag : (cur ? cur.tag : ""); V12.tag = now === t ? "" : t; render(); }
 function v12NextLang(){
@@ -6740,7 +6838,7 @@ function v12Mic(){
   r.lang = v12Lang(); r.interimResults = true; r.continuous = true;
   r.onresult = e => {
     let t = ""; for(let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
-    const box = el("v12Txt"); if(box){ box.value = base + t.trim(); V12.draft = box.value; }
+    const box = el("v12Txt"); if(box){ box.value = base + t.trim(); V12.draft = box.value; v28Draft(box.value); }
   };
   r.onerror = e => {
     if(e.error === "not-allowed" || e.error === "service-not-allowed") toast("Allow the microphone for Pulse, then try again");
@@ -6756,18 +6854,22 @@ async function v12Save(){
   const ta = el("v12Txt"), txt = ta ? ta.value.trim() : "";
   if(!txt){ toast("Speak or type something first"); return; }
   const s = V12.slot; if(V12_SLOTS.indexOf(s) < 0) return;
+  if(v28NewDay()){ V12.draft = txt; v28Draft(txt); toast("It is a new day. Pulse will reopen and keep your text"); setTimeout(()=>location.reload(), 1800); return; }
   const hours = v12Hours(), cur = v12Entry(hours, s);
   const tag = V12.tag !== null ? V12.tag : (cur ? cur.tag : "");
   let rec = dailyRec(ME.id, TODAY_ISO);
-  if(!rec){ rec = { id:genId("dl"), aplId:ME.id, date:TODAY_ISO, hours:{}, comments:[], editedBy:ME.name, editedAt:TODAY_ISO }; DB.dailyLogs.push(rec); }
+  if(!rec){ rec = { id:v28Id(ME.id, TODAY_ISO), aplId:ME.id, date:TODAY_ISO, hours:{}, comments:[], editedBy:ME.name, editedAt:TODAY_ISO }; DB.dailyLogs.push(rec); }
   if(!rec.hours || typeof rec.hours !== "object") rec.hours = {};
   rec.hours[String(s)] = { for:String(tag||"").slice(0,120), detail:txt.slice(0,2000) };
   /* the slot's second hour was folded into this entry when it was shown */
   if(cur && rec.hours[String(s+1)]) delete rec.hours[String(s+1)];
   rec.editedBy = ME.name; rec.editedAt = TODAY_ISO;
+  const hrs = {}; hrs[s] = rec.hours[String(s)];
+  v28Put(TODAY_ISO, hrs); v28Draft("");
   V12.draft = ""; V12.tag = null; V12.slot = null;
-  await saveDB(); render();
-  toast("Saved " + V12_LONG[s]);
+  const ok = await v28Send(TODAY_ISO, hrs); render();
+  toast(ok ? "Saved " + V12_LONG[s] : V28_WAIT);
+  return ok;
 }
 /* the Diary page: one day, everyone this user may see, slot by slot */
 function v12Shift(n){ const d = new Date((V12.day||TODAY_ISO)+"T12:00:00"); d.setDate(d.getDate()+n); const iso = dailyIso(d); V12.day = iso > TODAY_ISO ? TODAY_ISO : iso; render(); }
@@ -7243,7 +7345,7 @@ function pageV4More(){
   </div>
   <div class="v-list" style="margin-top:12px">${rows}</div>
   ${tools ? v4Sec("Programme tools") + `<div class="v-grid c2 v-stagger">${tools}</div>` : ""}
-  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.26</div>`;
+  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.27</div>`;
 }
 
 /* V75: the entrance animation plays when a page opens, not on every
@@ -7594,7 +7696,8 @@ function dailyHomeWidget(){
 /* not DAILY_OPEN-guarded like dailySaveDay — this widget is the only place
    on the Dashboard page rendering dfor_ and ddet_ ids, always for today,
    so there's no "which day is this for" ambiguity to protect against. */
-function dailyHomeSaveToday(){
+async function dailyHomeSaveToday(){
+  if(v28NewDay()){ toast("It is a new day. Copy your text, then reopen Pulse"); return; }
   const aplId=ME.id, date=TODAY_ISO;
   const hours={};
   DAILY_HOURS.forEach(h=>{
@@ -7605,11 +7708,13 @@ function dailyHomeSaveToday(){
   let rec=dailyRec(aplId,date);
   if(rec){ rec.hours=hours; rec.editedBy=ME.name; rec.editedAt=TODAY_ISO; }
   else if(Object.keys(hours).length){
-    DB.dailyLogs.push({ id:genId("dl"), aplId, date, hours, comments:[], editedBy:ME.name, editedAt:TODAY_ISO });
+    DB.dailyLogs.push({ id:v28Id(aplId, date), aplId, date, hours, comments:[], editedBy:ME.name, editedAt:TODAY_ISO });
   }
-  saveDB(); render();
+  v28Put(date, hours);
+  const job = v28Send(date, hours); render();
+  const ok = await job;
   const n=Object.keys(hours).length;
-  toast(n?("Saved today · "+n+" hour"+(n>1?'s':'')):("Cleared today's log"));
+  toast(!ok ? V28_WAIT : n?("Saved today · "+n+" hour"+(n>1?'s':'')):("Cleared today's log"));
 }
 
 function pageDash(){
@@ -13087,7 +13192,7 @@ function dailyPmPerson(a,range){
 }
 
 /* ---------- writes ---------- */
-function dailySaveDay(aplId,date){
+async function dailySaveDay(aplId,date){
   if(aplId!==ME.id){ toast("You can only edit your own daily sheet"); return; }
   /* The hourly-grid inputs (dfor_7..dfor_21 / ddet_7..ddet_21) are NOT
      scoped by date — only one day's accordion is ever expanded at a time,
@@ -13110,11 +13215,13 @@ function dailySaveDay(aplId,date){
   let rec=dailyRec(aplId,date);
   if(rec){ rec.hours=hours; rec.editedBy=ME.name; rec.editedAt=TODAY_ISO; }
   else if(Object.keys(hours).length){
-    DB.dailyLogs.push({ id:genId("dl"), aplId, date, hours, comments:[], editedBy:ME.name, editedAt:TODAY_ISO });
+    DB.dailyLogs.push({ id:v28Id(aplId, date), aplId, date, hours, comments:[], editedBy:ME.name, editedAt:TODAY_ISO });
   }
-  saveDB(); render();
+  v28Put(date, hours);
+  const job = v28Send(date, hours); render();
+  const ok = await job;
   const n=Object.keys(hours).length;
-  toast(n?("Saved "+dailyDateLabel(date)+" · "+n+" hour"+(n>1?'s':'')):("Cleared "+dailyDateLabel(date)));
+  toast(!ok ? V28_WAIT : n?("Saved "+dailyDateLabel(date)+" · "+n+" hour"+(n>1?'s':'')):("Cleared "+dailyDateLabel(date)));
 }
 async function dailyAddComment(aplId,date){
   if(ME.role!=="PM"){ toast("Only the Program Manager can comment"); return; }
@@ -13122,7 +13229,7 @@ async function dailyAddComment(aplId,date){
   const text=inp?inp.value.trim():"";
   if(!text){ toast("Write a comment first"); return; }
   let rec=dailyRec(aplId,date);
-  if(!rec){ rec={ id:genId("dl"), aplId, date, hours:{}, comments:[], editedBy:ME.name, editedAt:TODAY_ISO }; DB.dailyLogs.push(rec); }
+  if(!rec){ rec={ id:v28Id(aplId, date), aplId, date, hours:{}, comments:[], editedBy:ME.name, editedAt:TODAY_ISO }; DB.dailyLogs.push(rec); }
   if(!Array.isArray(rec.comments)) rec.comments=[];
   rec.comments.push({ by:ME.id, byName:ME.name, at:stamp(), text });
   await saveDB(); render();

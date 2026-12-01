@@ -1,5 +1,13 @@
 # Changelog
 
+## V77.27 — 2026-12-01
+
+- Fixed: a nearly full day in the hourly sheet showed as empty, and the next diary save erased it. Such days are read and kept in full.
+- Fixed: the diary says Saved only when the server has the entry. Entries not online stay on the device and are offered back on Home (Put back).
+- Fixed: Pulse left open past midnight no longer saves today's entry under yesterday.
+- Fixed: two devices on the same day are merged hour by hour, in one record.
+- Added: unsaved diary text survives a reload. Tests for all of the above.
+
 ## V77.26 — 2026-12-01
 
 - Changed: Home, OKRs, NGO pages, NGO logins, Team MBO and the 9 am reminder show this month only. Earlier months are hidden, not changed; Me > Past months (Show past months for NGO logins) shows them until Pulse is reopened.
