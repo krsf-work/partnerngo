@@ -42,7 +42,7 @@ const full = [9, 10, 11, 12, 13, 14, 15, 16, 17];
   assert.strictEqual(s.logs.length, 1); assert.deepStrictEqual(Object.keys(s.logs[0].hours), ['9', '11']);
   // ...and the same existing day, including comments
   s.logs[0].comments = [{ text: 'c' }]; p = device(s, {}); l = device(s, {});
-  await p.save(13, 'p2'); await l.save(15, 'l2'); assert.deepStrictEqual(Object.keys(s.logs[0].hours), ['9', '11', '13', '15']); assert.strictEqual(s.logs[0].comments.length, 1);
+  await p.save(14, 'p2'); await l.save(16, 'l2'); assert.deepStrictEqual(Object.keys(s.logs[0].hours), ['9', '11', '14', '16']); assert.strictEqual(s.logs[0].comments.length, 1);
   // an hour cleared on purpose is cleared
   assert.deepStrictEqual(C(d.merge([{ id: '1', hours: H([9, 11], 'x') }], [{ id: '1', hours: H([11], 'x') }], [{ id: '1', hours: H([9, 11, 13], 'x') }]))[0].hours, H([11, 13], 'x'));
   // a new record with no comments does not wipe comments already there

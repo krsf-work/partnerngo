@@ -1,5 +1,9 @@
 # Changelog
 
+## V77.29 — 2026-12-03
+
+- Changed: the four diary slots start today, 3 Dec 2026, instead of 4 Dec. Entries already saved today stay saved; a 1–3 entry shows in the hourly sheet.
+
 ## V77.28 — 2026-12-03
 
 - Changed: from 4 Dec 2026 the diary has four slots, 9–11, 11–1, 2–4 and 4–6 (lunch 1–2). Earlier days keep their five slots; nothing saved is changed.
