@@ -1957,6 +1957,7 @@ button.v-obj-h{padding:16px;gap:14px}
 @keyframes v5-ripple{from{opacity:.7;transform:scale(1)}to{opacity:0;transform:scale(1.9)}}
 @media (prefers-reduced-motion:reduce){.v5-hero,.v-grp,.v5-bar i{animation:none}.v-item.leave{transition:none}}
 /* V77 overview */
+.v30-row{align-items:flex-start}.v30-lab{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:13px;color:var(--v-n600)}.v30-sel{flex:1;min-width:0;height:40px;padding:0 10px;border:1px solid var(--v-n200);border-radius:10px;background:#fff;font:inherit;font-size:14px;color:var(--v-n900)}
 .v28-box{margin:0 0 14px}
 .v26-l{display:flex;gap:8px}.v26-fix{padding:0 14px;height:42px;color:var(--v-primary)}.v26-l .v12-lang{height:42px;min-width:44px}
 .v26-box{margin-top:10px;padding:12px 14px;border-radius:14px;background:#f1edfd}.v26-box small{font-size:12px;font-weight:700;color:var(--v-primary)}.v26-box p{margin:4px 0 12px;font-size:15px;line-height:1.45;color:var(--v-n900);overflow-wrap:anywhere}
@@ -6160,6 +6161,53 @@ function v27Toggle(){
   TM_FILTER.month = "recent"; render();
   toast(V27.past ? "Past months are showing" : "Only "+v25MonthName()+" is showing");
 }
+/* ===== V77.31 who reports to whom =====
+   The Program Manager picks each lead's manager. Only reportsTo changes:
+   logins, passwords and roles are never touched here. A manager sees their
+   team's diary, OKRs and NGOs but cannot change them (see teamOf). */
+function v30Leads(){
+  return (DB.users||[]).filter(u=>u && (u.role==="APL" || u.role==="Programme"))
+    .sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));
+}
+function v30Name(id){ const u = (DB.users||[]).find(x=>x && x.id===id); return u ? u.name : ""; }
+function v30Reports(){
+  if(!ME || ME.role!=="PM") return;
+  v4OpenSheet("Who reports to whom", `
+    <div class="v14-hint" style="margin:0 0 10px">Pick each person's manager. The manager can see that person's diary, OKRs and NGOs, but cannot change them. Logins and passwords are not touched.</div>
+    <div class="v-list" id="v30List"></div>`);
+  v30List();
+}
+function v30List(){
+  const box = el("v30List"); if(!box) return;
+  const ppl = v30Leads();
+  box.innerHTML = ppl.length ? ppl.map(u=>{
+    const opts = reportsToOptions(u);
+    const cur = u.reportsTo && opts.some(o=>o.id===u.reportsTo) ? u.reportsTo : "";
+    return `<div class="v-row v30-row">
+      <div class="v-avatar">${esc(u.avatar || v4Initials(u.name))}</div>
+      <div class="v-row-main"><div class="v-row-t">${esc(u.name)}</div>
+        <label class="v30-lab">Reports to
+          <select class="v30-sel" aria-label="${esc(u.name)} reports to" onchange="v30Set('${jsArg(u.id)}', this.value)">
+            <option value="">Nobody</option>
+            ${opts.map(o=>`<option value="${esc(o.id)}" ${o.id===cur?"selected":""}>${esc(o.name)}</option>`).join("")}
+          </select></label></div></div>`;
+  }).join("") : `<div class="v-calm">No team members yet.</div>`;
+}
+async function v30Set(id, mgr){
+  if(!ME || ME.role!=="PM") return;
+  const u = (DB.users||[]).find(x=>x && x.id===id);
+  if(!u) return;
+  mgr = String(mgr || "");
+  if((u.reportsTo || "") === mgr) return;
+  if(mgr && !reportsToOptions(u).some(o=>o.id===mgr)){ toast(v30Name(mgr)+" already reports up to "+u.name); v30List(); return; }
+  const was = u.reportsTo || "";
+  u.reportsTo = mgr; stampEdit(u);
+  v30List();
+  const ok = await saveDB();
+  if(!ok){ u.reportsTo = was; v30List(); toast("Not saved. Check the internet and try again"); return; }
+  render();
+  toast(mgr ? u.name+" now reports to "+v30Name(mgr) : u.name+" reports to nobody now");
+}
 /* ===== V77.16 Home filter + NGO row ===== */
 const V16 = { f:undefined, xl:false };
 /* the Excel library (860 KB) loads after the page is up, not before it */
@@ -7324,6 +7372,7 @@ function pageV4More(){
     pm ? v4NavRow("alert", "Needs attention", "Who to follow up with", "v23OpenFollow()") : "",
     v4IsTeam() ? v4NavRow("cal", V27.past ? "Hide past months" : "Past months", V27.past ? "Earlier months are showing now" : "Hidden. Tap to show them in OKRs and NGOs", "v27Toggle()") : "",
     v4NavRow("key", "Change password", "Choose a new password", "v14ChangePw()"),
+    pm ? v4NavRow("users", "Who reports to whom", "Pick each person's manager", "v30Reports()") : "",
     pm ? v4NavRow("users", "Reset a password", "For anyone in the team or an NGO", "v14Logins()") : "",
     has("daily") ? v4NavRow("cal", "Daily sheet", "Hours and daily log", "go('daily')") : "",
     has("docs") ? v4NavRow("folder", "Documents", "Agreements and files", "go('docs')") : "",
@@ -7349,7 +7398,7 @@ function pageV4More(){
   </div>
   <div class="v-list" style="margin-top:12px">${rows}</div>
   ${tools ? v4Sec("Programme tools") + `<div class="v-grid c2 v-stagger">${tools}</div>` : ""}
-  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.30</div>`;
+  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.31</div>`;
 }
 
 /* V75: the entrance animation plays when a page opens, not on every

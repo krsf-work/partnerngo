@@ -1,5 +1,10 @@
 # Changelog
 
+## V77.31 — 2026-12-04
+
+- Added: Me > Who reports to whom (Program Manager only). Pick each person's manager; the manager can see that person's diary, OKRs and NGOs but not change them. Only the manager field changes; logins and passwords are not touched. Loops are refused and a failed save is undone.
+- Added: test for the above.
+
 ## V77.30 — 2026-12-03
 
 - Fixed: skipping a Home card brought the same card straight back when it was the only one due. A skipped card now goes behind the rest, including this week's and later cards.
