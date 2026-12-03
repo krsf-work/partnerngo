@@ -6302,12 +6302,12 @@ function pageV13Home(){
   let diary = "";
   if(v12Can() && Array.isArray(DB.dailyLogs)){
     const hours = v12Hours(), now = v12NowSlot();
-    const dn = V12_SLOTS.filter(s=>v12Entry(hours,s)).length;
+    const dn = v29Slots().filter(s=>v12Entry(hours,s)).length;
     const nowTxt = now>=9 && now<=17 ? V12_LABEL[now] : now===99 ? "today" : "from 9 am";
     diary = `<button class="v13-tile" onclick="v13Diary()">
       <span class="v13-ic dk">${v12MicSvg()}</span>
-      <span class="v13-tt"><b>${dn}/5</b><small>Diary · ${esc(nowTxt)}</small>
-        <span class="v13-ds">${V12_SLOTS.map(s=>`<i class="${v12Entry(hours,s)?"f":s===now?"n":""}"></i>`).join("")}</span></span></button>`;
+      <span class="v13-tt"><b>${dn}/${v29Slots().length}</b><small>Diary · ${esc(nowTxt)}</small>
+        <span class="v13-ds">${v29Slots().map(s=>`<i class="${v12Entry(hours,s)?"f":s===now?"n":""}"></i>`).join("")}</span></span></button>`;
   }
   const ngoTile = `<button class="v13-tile" onclick="v13Ngos()">
       <span class="v13-ic">${vi("building")}</span>
@@ -6741,8 +6741,11 @@ function v28Roll(){
 }
 /* ===== V77.12 quick diary ===== */
 const V12_SLOTS = [9, 11, 13, 15, 17];
-const V12_LABEL = { 9:"9–11", 11:"11–1", 13:"1–3", 15:"3–5", 17:"5–7" };
-const V12_LONG = { 9:"9 – 11 am", 11:"11 am – 1 pm", 13:"1 – 3 pm", 15:"3 – 5 pm", 17:"5 – 7 pm" };
+const V12_LABEL = { 9:"9–11", 11:"11–1", 13:"1–3", 15:"3–5", 17:"5–7", 14:"2–4", 16:"4–6" };
+const V12_LONG = { 9:"9 – 11 am", 11:"11 am – 1 pm", 13:"1 – 3 pm", 15:"3 – 5 pm", 17:"5 – 7 pm", 14:"2 – 4 pm", 16:"4 – 6 pm" };
+/* V77.28: from this day on, four slots with lunch 1–2. Earlier days keep their five slots; nothing saved is changed. */
+const V29_FROM = "2026-12-04";
+function v29Slots(day){ return String(day || TODAY_ISO) >= V29_FROM ? [9, 11, 14, 16] : V12_SLOTS; }
 const V12_LANGS = [["en-IN","EN"],["hi-IN","हि"],["gu-IN","ગુ"]];
 const V12 = { slot:null, tag:null, draft:"", rec:null, lang:null, day:null };
 function v12Can(){ return !!ME && (ME.role==="APL" || ME.role==="Programme" || ME.role==="PM"); }
@@ -6756,13 +6759,14 @@ function v12Entry(hours, s){
 function v12NowSlot(){
   const h = new Date().getHours();
   if(h < 9) return -1;
+  if(TODAY_ISO >= V29_FROM){ if(h >= 18) return 99; return h < 11 ? 9 : h < 14 ? 11 : h < 16 ? 14 : 16; }
   if(h >= 19) return 99;
   return V12_SLOTS[Math.floor((h-9)/2)];
 }
 function v12Pick(hours){
   const now = v12NowSlot();
   if(now !== 99 && now > 0 && !v12Entry(hours, now)) return now;
-  const past = V12_SLOTS.filter(s => (now === 99 || s < now) && !v12Entry(hours, s));
+  const past = v29Slots().filter(s => (now === 99 || s < now) && !v12Entry(hours, s));
   if(past.length) return past[past.length-1];
   if(now === -1) return 9;
   return now === 99 ? null : now;
@@ -6782,15 +6786,15 @@ function v12DiaryCard(){
   if(!v12Can() || !Array.isArray(DB.dailyLogs)) return "";
   v28Restore();
   const hours = v12Hours(), now = v12NowSlot();
-  const done = V12_SLOTS.filter(s => v12Entry(hours, s)).length;
-  if(V12.slot === null || V12_SLOTS.indexOf(V12.slot) < 0) V12.slot = v12Pick(hours);
+  const done = v29Slots().filter(s => v12Entry(hours, s)).length;
+  if(V12.slot === null || v29Slots().indexOf(V12.slot) < 0) V12.slot = v12Pick(hours);
   const sel = V12.slot;
-  const pills = V12_SLOTS.map(s => {
+  const pills = v29Slots().map(s => {
     const e = v12Entry(hours, s), st = e ? "done" : (s === now ? "now" : ((now === 99 || s < now) ? "miss" : "later"));
     return `<button class="v12-pill ${st} ${s===sel?"sel":""}" onclick="v12Select(${s})" aria-label="${V12_LONG[s]}${e?" · filled":""}">${e ? vi("check","xs") : ""}${V12_LABEL[s]}</button>`;
   }).join("");
   const team = ME.role==="PM" || dailyPeople().length > 1;
-  const head = `<div class="v12-top"><b>Diary</b><span>${done} of 5 slots today</span>
+  const head = `<div class="v12-top"><b>Diary</b><span>${done} of ${v29Slots().length} slots today</span>
       <button class="v12-link" onclick="V12.day=null;go('diary')">${team ? "Team diary" : "All slots"} ${vi("chevr","xs")}</button></div>
     <div class="v12-slots">${pills}</div>`;
   if(sel === null) return `<div class="v-card v12-diary">${head}<div class="v12-done">${vi("check","sm")} All of today's slots are filled. Tap a slot to change it.</div></div>`;
@@ -6853,7 +6857,7 @@ async function v12Save(){
   v12StopMic();
   const ta = el("v12Txt"), txt = ta ? ta.value.trim() : "";
   if(!txt){ toast("Speak or type something first"); return; }
-  const s = V12.slot; if(V12_SLOTS.indexOf(s) < 0) return;
+  const s = V12.slot; if(v29Slots().indexOf(s) < 0) return;
   if(v28NewDay()){ V12.draft = txt; v28Draft(txt); toast("It is a new day. Pulse will reopen and keep your text"); setTimeout(()=>location.reload(), 1800); return; }
   const hours = v12Hours(), cur = v12Entry(hours, s);
   const tag = V12.tag !== null ? V12.tag : (cur ? cur.tag : "");
@@ -6879,15 +6883,15 @@ function pageV12Diary(){
   const ppl = dailyPeople().slice();
   if(!ppl.some(p=>p.id===ME.id)) ppl.unshift(userById(ME.id) || ME);
   const rows = ppl.map(p => { const r = dailyRec(p.id, day), h = (r && r.hours) || {};
-    return { p, h, n: V12_SLOTS.filter(s => v12Entry(h, s)).length }; })
+    return { p, h, n: v29Slots(day).filter(s => v12Entry(h, s)).length }; })
     .sort((a,b) => (b.p.id===ME.id) - (a.p.id===ME.id) || b.n - a.n || String(a.p.name).localeCompare(String(b.p.name)));
   const past = day < TODAY_ISO, now = v12NowSlot();
   const card = ({p, h, n}) => {
-    const slots = V12_SLOTS.map(s => { const e = v12Entry(h, s);
+    const slots = v29Slots(day).map(s => { const e = v12Entry(h, s);
       const st = e ? "" : (past || now === 99 || s < now ? "miss" : "later");
       return `<div class="v12-row ${st}"><span class="v12-t">${V12_LABEL[s]}</span><div>${e
         ? `${e.tag ? `<em>${esc(e.tag)}</em>` : ""}${esc(e.text)}` : (st==="miss" ? "Not filled" : "Later")}</div></div>`; }).join("");
-    return `<div class="v-card v12-person"><div class="v12-ph"><b>${esc(p.id===ME.id ? "You" : p.name)}</b><span class="${n===5?"ok":n?"":"none"}">${n} of 5</span></div>${slots}</div>`;
+    return `<div class="v-card v12-person"><div class="v12-ph"><b>${esc(p.id===ME.id ? "You" : p.name)}</b><span class="${n===v29Slots(day).length?"ok":n?"":"none"}">${n} of ${v29Slots(day).length}</span></div>${slots}</div>`;
   };
   return `<div class="v-head"><div><h1>Diary</h1><p>${ppl.length>1 ? "Your team, 2 hours at a time" : "Your day, 2 hours at a time"}</p></div></div>
     <div class="v12-day"><button class="v-iconbtn" onclick="v12Shift(-1)" aria-label="Previous day">${vi("chevr","sm")}</button>
@@ -7345,7 +7349,7 @@ function pageV4More(){
   </div>
   <div class="v-list" style="margin-top:12px">${rows}</div>
   ${tools ? v4Sec("Programme tools") + `<div class="v-grid c2 v-stagger">${tools}</div>` : ""}
-  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.27</div>`;
+  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.28</div>`;
 }
 
 /* V75: the entrance animation plays when a page opens, not on every
