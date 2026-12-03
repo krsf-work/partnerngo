@@ -6265,10 +6265,10 @@ const V13 = { skip:{}, n:0, diary:false };
 function v13On(){ return !!ME && (ME.role==="APL" || ME.role==="Programme" || ME.role==="PM"); }
 function v13Key(x){ return x.kind+"|"+x.id; }
 function v13Queue(list){
-  let q = list.filter(x=>x.bucket==="late" || x.bucket==="today"), week = false;
-  if(!q.length){ q = list.filter(x=>x.bucket==="week"); week = true; }
-  if(!q.length) q = list.filter(x=>x.bucket==="later");
-  q = q.slice().sort((a,b)=>(V13.skip[v13Key(a)]||0)-(V13.skip[v13Key(b)]||0));
+  const urgent = list.filter(x=>x.bucket==="late" || x.bucket==="today");
+  const week = !urgent.length;
+  let q = urgent.concat(list.filter(x=>x.bucket==="week"), list.filter(x=>x.bucket==="later"));
+  q = q.map((x,i)=>[x,i]).sort((a,b)=>(V13.skip[v13Key(a[0])]||0)-(V13.skip[v13Key(b[0])]||0) || a[1]-b[1]).map(p=>p[0]);
   return { q, week };
 }
 function v13Card(x){
@@ -6293,7 +6293,7 @@ function pageV13Home(){
     : list.length ? `<span>${list.length} ${list.length===1?"thing":"things"}</span><br>for ${esc(v25MonthName())}` : `<span>All clear</span><br>enjoy the calm`;
   const sub = q.length ? (week ? "Coming up next. Swipe right when done." : "Swipe right when done, left to skip")
     : "Nothing open for "+v25MonthName();
-  const segN = Math.min(10, doneN + q.length);
+  const segN = Math.min(10, doneN + (week ? q.filter(x=>x.bucket==="week").length : q.filter(x=>x.bucket==="late" || x.bucket==="today").length));
   const seg = segN ? `<div class="v13-seg">${Array.from({length:segN},(_,i)=>`<i class="${i<doneN?"f":""}"></i>`).join("")}</div>` : "";
   const chips = [["late",c.late,"overdue"],["today",c.today,"today"],["week",c.week,"this week"]].filter(p=>p[1])
     .map(p=>`<button class="v13-chip c-${p[0]}" onclick="v4OpenNotifs('${p[0]}')"><b>${p[1]}</b> ${p[2]}</button>`).join("") + v25Chips(c);
@@ -7349,7 +7349,7 @@ function pageV4More(){
   </div>
   <div class="v-list" style="margin-top:12px">${rows}</div>
   ${tools ? v4Sec("Programme tools") + `<div class="v-grid c2 v-stagger">${tools}</div>` : ""}
-  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.29</div>`;
+  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.30</div>`;
 }
 
 /* V75: the entrance animation plays when a page opens, not on every

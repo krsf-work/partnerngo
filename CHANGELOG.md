@@ -1,5 +1,10 @@
 # Changelog
 
+## V77.30 — 2026-12-03
+
+- Fixed: skipping a Home card brought the same card straight back when it was the only one due. A skipped card now goes behind the rest, including this week's and later cards.
+- Added: test for skipping.
+
 ## V77.29 — 2026-12-03
 
 - Changed: the four diary slots start today, 3 Dec 2026, instead of 4 Dec. Entries already saved today stay saved; a 1–3 entry shows in the hourly sheet.
