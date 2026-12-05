@@ -1,5 +1,9 @@
 # Changelog
 
+## V77.32 — 2026-12-05
+
+- Changed: the "Money" tab on each NGO page is now called "Finance". Label only; no data changes.
+
 ## V77.31 — 2026-12-04
 
 - Added: Me > Who reports to whom (Program Manager only). Pick each person's manager; the manager can see that person's diary, OKRs and NGOs but not change them. Only the manager field changes; logins and passwords are not touched. Loops are refused and a failed save is undone.

@@ -6654,7 +6654,7 @@ function pageV4Ngo(id){
   <div class="v-tabs-sticky"><div class="v-seg" role="tablist">
     <button class="${tab==="okr"?"on":""}" onclick="v4SetNgoTab('${jsArg(id)}','okr')">${vi("target","sm")} OKRs</button>
     <button class="${tab==="act"?"on":""}" onclick="v4SetNgoTab('${jsArg(id)}','act')">${vi("checksq","sm")} Actions <span class="n">${tasksOpen||""}</span></button>
-    <button class="${tab==="money"?"on":""}" onclick="v4SetNgoTab('${jsArg(id)}','money')">${vi("wallet","sm")} Money</button>
+    <button class="${tab==="money"?"on":""}" onclick="v4SetNgoTab('${jsArg(id)}','money')">${vi("wallet","sm")} Finance</button>
   </div></div>
   ${body}
   <div class="v-only-m" style="text-align:center;margin-top:24px"><button class="v-btn ghost" onclick="go('ngo','${jsArg(id)}')">${vi("ext","sm")} Open full record</button></div>`;
@@ -7395,7 +7395,7 @@ function pageV4More(){
   </div>
   <div class="v-list" style="margin-top:12px">${rows}</div>
   ${tools ? v4Sec("Programme tools") + `<div class="v-grid c2 v-stagger">${tools}</div>` : ""}
-  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.31</div>`;
+  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.32</div>`;
 }
 
 /* V75: the entrance animation plays when a page opens, not on every
