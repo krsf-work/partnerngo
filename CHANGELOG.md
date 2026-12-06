@@ -1,5 +1,11 @@
 # Changelog
 
+## V77.38 — 2026-12-06
+
+- Changed: Today's Diary, OKRs and Bills tiles sit in one card with even spacing, matching icons and a round + button. OKRs shows the team's key results when you have none of your own; Bills shows "0 Bills" instead of "0 Add bill".
+- Changed: app icon. The purple Pulse mark is larger in all icon sizes.
+- No data or rules changes.
+
 ## V77.37 — 2026-12-06
 
 - Changed: Today no longer shows the row of NGO logos (the NGOs tab has them).

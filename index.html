@@ -1968,13 +1968,20 @@ button.v-obj-h{padding:16px;gap:14px}
 .v33-lg em{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:var(--c-late,#e5484d);color:#fff;font-style:normal;font-size:11px;font-weight:700;display:grid;place-items:center;border:2px solid var(--v-bg,#f3f2f8)}
 .v33-nm{font-size:11.5px;font-weight:600;color:var(--v-n800);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
 .v33-ng.pas .v-mono{opacity:.42;filter:grayscale(.6)}.v33-ng.pas .v33-nm{color:var(--v-n400)}
-.v13-tiles.v13-tiles.v33-3{grid-template-columns:repeat(3,minmax(0,1fr))}
-.v13-tiles.v13-tiles.v33-3.has-add{grid-template-columns:repeat(3,minmax(0,1fr)) 46px}
-.v13-tiles.v13-tiles.v33-3 .v13-tile{padding:10px 6px;gap:6px;flex-direction:column;align-items:center;text-align:center}
-.v13-tiles.v13-tiles.v33-3 .v13-tt{align-items:center;min-width:0;max-width:100%}
-.v13-tiles.v13-tiles.v33-3 .v13-tt b{font-size:15px}
-.v13-tiles.v13-tiles.v33-3 .v13-tt small{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.v13-tiles.v13-tiles.v33-3 .v13-ic{width:30px;height:30px}
+/* Today quick bar: one card, three equal parts, round + button */
+.v13-tiles.v13-tiles.v33-3{grid-template-columns:repeat(3,minmax(0,1fr));gap:0;background:var(--v-surface);border-radius:22px;padding:6px;margin:4px 0 18px;box-shadow:0 1px 2px rgba(18,23,38,.04),0 10px 24px -18px rgba(30,22,70,.35);align-items:center}
+.v13-tiles.v13-tiles.v33-3.has-add{grid-template-columns:repeat(3,minmax(0,1fr)) 56px}
+.v13-tiles.v13-tiles.v33-3 .v13-tile{background:none;box-shadow:none;border-radius:16px;padding:10px 4px 9px;gap:6px;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;position:relative;min-height:96px}
+.v13-tiles.v13-tiles.v33-3 .v13-tile+.v13-tile::before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:1px;background:var(--v-n100,#eeedf3)}
+.v13-tiles.v13-tiles.v33-3 .v13-tile:active{background:var(--v-n50,#f6f5fa);transform:none}
+.v13-tiles.v13-tiles.v33-3 .v13-ic,.v13-tiles.v13-tiles.v33-3 .v13-ic.dk{width:34px;height:34px;border-radius:11px;background:#efeafd;color:var(--v-primary)}
+.v13-tiles.v13-tiles.v33-3 .v13-ic .i,.v13-tiles.v13-tiles.v33-3 .v13-ic svg{width:18px;height:18px}
+.v13-tiles.v13-tiles.v33-3 .v13-tt{align-items:center;min-width:0;max-width:100%;gap:1px}
+.v13-tiles.v13-tiles.v33-3 .v13-tt b{font-size:16px;font-weight:800;line-height:1.15;color:var(--v-n900)}
+.v13-tiles.v13-tiles.v33-3 .v13-tt small{font-size:11px;font-weight:600;color:var(--v-n500);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.v13-tiles.v13-tiles.v33-3 .v13-ds{margin-top:4px;justify-content:center}.v13-tiles.v13-tiles.v33-3 .v13-ds i{width:10px;height:3px}
+.v13-tiles.v13-tiles.v33-3 .v13-add{width:44px;height:44px;border-radius:50%;align-self:center;justify-self:center;margin:0;box-shadow:0 6px 14px -6px rgba(91,63,192,.6)}
+.v13-tiles.v13-tiles.v33-3 .v13-add .i{width:20px;height:20px}
 .v33-addokr{margin-top:8px}
 @media (min-width:768px){.v33-addokr{display:none}}
 /* V77.33 bills */
@@ -6934,18 +6941,20 @@ function v33NgoRedraw(){ const b = el("v4NgoList"); if(b) b.innerHTML = v4NgoLis
 
 /* ---- Today tiles ---- */
 function v33OkrTile(){
-  const rows = v4RowsOf(ME.id).filter(r => r.month === TODAY_MONTH && r.type === "kr");
+  const kr = r => r && r.month === TODAY_MONTH && r.type === "kr";
+  let rows = v4RowsOf(ME.id).filter(kr), lbl = "My OKRs";
+  if(!rows.length && ME.role === "PM"){ rows = visibleTeamMbo().filter(kr); lbl = "Team OKRs"; }
   const done = rows.filter(r => r.status === "Done").length;
   return `<button class="v13-tile v33-t" onclick="V4.myPerson=null;go('myokr')">
       <span class="v13-ic">${vi("target")}</span>
-      <span class="v13-tt"><b>${rows.length ? done+"/"+rows.length : "—"}</b><small>My OKRs</small></span></button>`;
+      <span class="v13-tt"><b>${done}/${rows.length}</b><small>${lbl}</small></span></button>`;
 }
 function v33BillTile(){
   if(!v31Can()) return "";
-  const n = (V31.list && V31.uid === ME.id) ? V31.list.filter(b => !b.printed).length : null;
+  const n = (V31.list && V31.uid === ME.id) ? V31.list.filter(b => !b.printed).length : 0;
   return `<button class="v13-tile v33-t" onclick="go('bills')">
       <span class="v13-ic">${vi("receipt")}</span>
-      <span class="v13-tt"><b>${n === null ? "+" : n}</b><small>${n ? "Bills to print" : "Add bill"}</small></span></button>`;
+      <span class="v13-tt"><b>${n}</b><small>${n ? "Bills to print" : "Bills"}</small></span></button>`;
 }
 
 /* ---- Finance tab: my bills first, then my NGOs' money ---- */
@@ -8224,7 +8233,7 @@ function pageV4More(){
     <button class="v-btn sm" onclick="doLogout()">${vi("logout","sm")} Sign out</button>
   </div>
   ${v33Me(perm)}
-  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.37</div>`;
+  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.38</div>`;
 }
 
 /* V75: the entrance animation plays when a page opens, not on every
