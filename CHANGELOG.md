@@ -1,5 +1,12 @@
 # Changelog
 
+## V77.39 — 2026-12-06
+
+- Added: Pulse updates by itself. When you come back to it (and every 15 minutes) it reads version.txt; if a newer version is out it reloads, or shows "New version of Pulse is ready · Update" if you are typing or a window is open. It reloads at most once per version.
+- Changed: the service worker always asks the server for the page (no 10-minute browser cache), so a new release shows the next time Pulse opens.
+- Release step: write the new version into version.txt.
+- No data or rules changes.
+
 ## V77.38 — 2026-12-06
 
 - Changed: Today's Diary, OKRs and Bills tiles sit in one card with even spacing, matching icons and a round + button. OKRs shows the team's key results when you have none of your own; Bills shows "0 Bills" instead of "0 Add bill".

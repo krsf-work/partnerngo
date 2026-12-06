@@ -1,7 +1,7 @@
 /* Pulse service worker — network-first so the app is always fresh when online,
    and still opens (from cache) when offline. Bump CACHE on each release. */
-const CACHE = 'pulse-v77-36';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './pulse-192.png', './pulse-512.png', './pulse-maskable-512.png', './pulse-apple-touch.png'];
+const CACHE = 'pulse-v77-37';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './pulse-192.png', './pulse-512.png', './pulse-maskable-512.png', './pulse-apple-touch.png', './version.txt'];
 
 self.addEventListener('install', e => {
   self.skipWaiting();
@@ -20,7 +20,9 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;                 // don't touch Firebase writes etc.
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;  // only cache our own assets (not Firebase/gstatic)
-  const net = fetch(req).then(res => {
+  // V77.39: the page itself always asks the server (no 10-minute browser cache),
+  // so a new release shows the next time Pulse opens
+  const net = (req.mode === 'navigate' ? fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(req)).then(res => {
     // V75.6: keep only good answers, so an error page never replaces the app offline
     if (res.ok && res.type === 'basic') {
       const copy = res.clone();

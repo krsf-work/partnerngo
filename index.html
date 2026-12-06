@@ -1954,6 +1954,8 @@ button.v-obj-h{padding:16px;gap:14px}
 @keyframes v5-ripple{from{opacity:.7;transform:scale(1)}to{opacity:0;transform:scale(1.9)}}
 @media (prefers-reduced-motion:reduce){.v5-hero,.v-grp,.v5-bar i{animation:none}.v-item.leave{transition:none}}
 /* V77 overview */
+.v34-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:9000;display:flex;align-items:center;gap:12px;background:var(--v-n900,#171029);color:#fff;border-radius:99px;padding:8px 8px 8px 16px;font-size:13px;font-weight:600;box-shadow:0 10px 30px -10px rgba(0,0,0,.5);white-space:nowrap}
+.v34-bar button{border:0;border-radius:99px;background:var(--v-primary);color:#fff;font:inherit;font-weight:700;padding:8px 14px;cursor:pointer}
 /* V77.36 layout */
 .v33-chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
 .v33-chip{height:34px;padding:0 12px;border-radius:99px;border:1px solid var(--v-n200);background:var(--v-surface);font:inherit;font-size:12.5px;font-weight:600;color:var(--v-n700);cursor:pointer}
@@ -7102,6 +7104,52 @@ function v16Set(id){
   V13.skip = {};
   v4CloseSheet(); render();
 }
+/* ===== V77.39 update by itself ===== */
+/* Each release writes its version into version.txt. When Pulse comes back on
+   screen (and every 15 minutes) it reads that tiny file. If a newer version is
+   out, Pulse reloads itself, but only when you are not typing and no window is
+   open; otherwise it shows "New version ready · Update". */
+const V34_VER = "V77.39";
+const V34 = { t:0 };
+function v34Newer(a, b){
+  const p = s => String(s).replace(/^V/, "").split(".").map(Number);
+  const x = p(a), y = p(b);
+  for(let i = 0; i < Math.max(x.length, y.length); i++){ const d = (x[i]||0) - (y[i]||0); if(d) return d > 0; }
+  return false;
+}
+function v34Busy(){
+  const a = document.activeElement;
+  return v33Over() || !!(a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable));
+}
+function v34Bar(){
+  if(el("v34Bar")) return;
+  const b = document.createElement("div"); b.id = "v34Bar"; b.className = "v34-bar";
+  b.innerHTML = `<span>New version of Pulse is ready</span><button onclick="location.reload()">Update</button>`;
+  document.body.appendChild(b);
+}
+function v34Apply(t){
+  let tried = ""; try{ tried = sessionStorage.getItem("pulse:reloadFor") || ""; }catch(e){}
+  /* reload once per version; if the page is still old after that, just offer the button */
+  if(tried !== t && !v34Busy() && document.visibilityState === "visible"){
+    try{ sessionStorage.setItem("pulse:reloadFor", t); }catch(e){}
+    location.reload(); return;
+  }
+  v34Bar();
+}
+function v34Check(force){
+  if(!navigator.onLine) return;
+  const now = Date.now();
+  if(!force && now - V34.t < 5*60e3) return;
+  V34.t = now;
+  try{ if(navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(()=>{}); }catch(e){}
+  fetch("version.txt?t=" + now, { cache:"no-store" }).then(r => r.ok ? r.text() : "").then(t => {
+    t = String(t||"").trim();
+    if(/^V\d+(\.\d+)*$/.test(t) && v34Newer(t, V34_VER)) v34Apply(t);
+  }).catch(()=>{});
+}
+document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") v34Check(); });
+setInterval(() => { if(document.visibilityState === "visible") v34Check(); }, 15*60e3);
+setTimeout(() => v34Check(true), 8000);
 /* NGO row: up to 4 logos + "more", no scrolling; tap opens the NGO */
 function v16RowNgos(){
   let ngos = v4MyNgos();
@@ -8233,7 +8281,7 @@ function pageV4More(){
     <button class="v-btn sm" onclick="doLogout()">${vi("logout","sm")} Sign out</button>
   </div>
   ${v33Me(perm)}
-  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.38</div>`;
+  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.39</div>`;
 }
 
 /* V75: the entrance animation plays when a page opens, not on every
