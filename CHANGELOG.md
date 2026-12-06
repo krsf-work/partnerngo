@@ -1,5 +1,14 @@
 # Changelog
 
+## V77.35 — 2026-12-06
+
+- Added: Me > Bills (team only). Take a photo of a bill; Pulse finds the paper, straightens it (including fold zig-zag) and makes a clean black-and-white scan. Fix edges, Turn and Keep colour if needed.
+- Added: Pulse reads the amount and date from the bill on the phone (Tesseract.js, self-hosted in ocr/). Suggestion only, shown as "Please check"; impossible or future dates are not used.
+- Added: expenses without a bill (Gpay, cash). They go on the claim form only.
+- Added: Print on A4. Tick bills and print several on one page (2, 3 or 4 per row), arranged By date or Fewest pages, with an optional Reimbursement Claim Form page in the office layout. Serial numbers run by date.
+- Bills and photos stay on the phone that took them (IndexedDB). Nothing is saved to the shared database and no rules change.
+- Added: tests for straightening, page layout, arranging and reading.
+
 ## V77.32 — 2026-12-05
 
 - Changed: the "Money" tab on each NGO page is now called "Finance". Label only; no data changes.
