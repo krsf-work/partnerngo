@@ -6080,7 +6080,7 @@ function v23OpenWeek(){
 function v23Sub(sub){
   if(ME.role!=="PM") return sub;
   const a = v23Follow(), n = a.length, e = v23ErrList().length;
-  return n || e ? `<button class="v23-go" onclick="v23OpenFollow()">${n ? n+(n===1?" person":" people")+" to follow up" : e+" sheet"+(e===1?"":"s")+" to check"} ${vi("chevr","xs")}</button>` : sub;
+  return n || e ? `<button class="v23-go" onclick="v23OpenFollow()">${n ? "Needs attention · "+n+(n===1?" person":" people") : e+" sheet"+(e===1?"":"s")+" to check"} ${vi("chevr","xs")}</button>` : sub;
 }
 /* ===== V77.23 faster opening =====
    A still picture of the last Home (text only, nothing can be tapped) covers
@@ -7201,7 +7201,6 @@ function pageV13Home(){
   </div>
   ${v28Box()}
   <div class="v13-tiles v33-3 ${v7ActNgos().length ? "has-add" : ""}">${diary}${v33OkrTile()}${v33BillTile()}${v7ActNgos().length ? `<button class="v13-add" onclick="v7QuickAct()" aria-label="Add an action item for an NGO" title="Add an action item">${vi("plus")}</button>` : ""}</div>
-  ${v16Row()}
   ${v7InstallCard()}
   ${v4RemindCard() ? `<button class="v13-remind" onclick="v4OpenNotifs()">${vi("bell","sm")}<span>Reminders are off on this phone</span><b>Turn on ${vi("chevr","xs")}</b></button>` : ""}`;
 }
@@ -8225,7 +8224,7 @@ function pageV4More(){
     <button class="v-btn sm" onclick="doLogout()">${vi("logout","sm")} Sign out</button>
   </div>
   ${v33Me(perm)}
-  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.36</div>`;
+  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.37</div>`;
 }
 
 /* V75: the entrance animation plays when a page opens, not on every

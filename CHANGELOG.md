@@ -1,5 +1,11 @@
 # Changelog
 
+## V77.37 — 2026-12-06
+
+- Changed: Today no longer shows the row of NGO logos (the NGOs tab has them).
+- Changed: the Program Manager's follow-up link on Today now reads "Needs attention · N people".
+- No data or rules changes.
+
 ## V77.36 — 2026-12-06
 
 - Changed: five tabs for everyone: Today, NGOs, OKRs, Finance, Me. Each person sees only their own NGOs.
