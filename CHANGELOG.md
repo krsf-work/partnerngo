@@ -1,5 +1,10 @@
 # Changelog
 
+## V77.40 — 2026-12-06
+
+- Fixed: the phone Back button kept you inside Pulse. Every tab tap was saved as a Back step. Now Back from any tab goes to Today, Back from Today leaves Pulse, Back from a page inside a tab goes up one level, and an open window is closed first. A window closed with its own X no longer leaves an extra Back step.
+- No data or rules changes.
+
 ## V77.39 — 2026-12-06
 
 - Added: Pulse updates by itself. When you come back to it (and every 15 minutes) it reads version.txt; if a newer version is out it reloads, or shows "New version of Pulse is ready · Update" if you are typing or a window is open. It reloads at most once per version.

@@ -6979,19 +6979,41 @@ function v33FinTop(){
   return rows ? `<div class="v-list" style="margin-bottom:6px">${rows}</div>` : "";
 }
 
-/* ---- phone Back button: step back inside Pulse ---- */
-function v33Over(){ return !!(V4.sheetOpen || el("v31Ed") || el("v31Print") || document.querySelector(".modal-bg.show, .modal.show")); }
+/* ---- phone Back button: step back inside Pulse ----
+   History is kept shallow, like other phone apps:
+   Today (d=0) -> a tab (d=1) -> a page inside it (d=2...). Going to a tab
+   replaces, never stacks, so Back from any tab goes to Today and Back from
+   Today leaves Pulse. An open window adds one step that Back closes. */
+const V33_TOP = ["myngos","myokr","money","more"];
+function v33Over(){ return !!(V4.sheetOpen || el("v31Ed") || el("v31Print")); }
+function v33St(){ return history.state || {}; }
 function v33Push(){
   if(V33.pop) return;
+  if(V33.busy){ V33.after = true; return; }
   try{
-    const st = { pulse:1, p:CUR_PAGE, a:PAGE_ARG||null };
-    const cur = history.state || {};
-    if(!cur.pulse){ history.replaceState(st, ""); return; }
+    const cur = v33St(), st = { pulse:1, p:CUR_PAGE, a:PAGE_ARG||null };
+    if(!cur.pulse){
+      if(CUR_PAGE === "home"){ st.d = 0; history.replaceState(st, ""); }
+      else { history.replaceState({ pulse:1, p:"home", a:null, d:0 }, ""); st.d = 1; history.pushState(st, ""); }
+      return;
+    }
     if(cur.p === st.p && cur.a === st.a && !cur.layer) return;
-    history.pushState(st, "");
+    const c = cur.d||0, base = cur.layer ? Math.max(0, c-1) : c;
+    st.d = CUR_PAGE === "home" ? 0 : V33_TOP.indexOf(CUR_PAGE) >= 0 ? 1 : base+1;
+    if(st.d > c) history.pushState(st, "");
+    else if(st.d === c) history.replaceState(st, "");
+    else { V33.busy = true; V33.want = st; history.go(st.d - c); }
   }catch(e){}
 }
-function v33Layer(){ try{ if(!(history.state||{}).layer) history.pushState({ pulse:1, p:CUR_PAGE, a:PAGE_ARG||null, layer:1 }, ""); }catch(e){} }
+function v33Layer(){
+  if(V33.busy) return;
+  try{ const cur = v33St(); if(cur.pulse && !cur.layer) history.pushState({ pulse:1, p:cur.p, a:cur.a, d:(cur.d||0)+1, layer:1 }, ""); }catch(e){}
+}
+/* a window was closed with its own X / Save: drop its Back step */
+function v33Unlayer(){
+  if(V33.inPop || V33.busy) return;
+  if(v33St().layer && !v33Over()){ V33.busy = true; try{ history.back(); }catch(e){ V33.busy = false; } }
+}
 function v33CloseTop(){
   if(el("v31Print")){ v31PrClose(); return true; }
   if(el("v31Ed")){ v31EdCancel(); return true; }
@@ -7000,17 +7022,28 @@ function v33CloseTop(){
 }
 function v33Wire(){
   if(window._v33) return; window._v33 = true;
-  window.addEventListener("popstate", e => {
-    const st = e.state || {};
-    if(v33CloseTop()){
-      /* something was open: closing it is this Back press; keep the page */
-      if(el("v31Ed") || el("v31Print") || V4.sheetOpen) v33Layer();
+  ["v4CloseSheet","v31EdClose","v31PrClose"].forEach(n => {
+    const f = window[n]; if(typeof f !== "function") return;
+    window[n] = function(){ const r = f.apply(this, arguments); v33Unlayer(); return r; };
+  });
+  window.addEventListener("popstate", () => {
+    if(V33.busy){
+      /* our own step back has landed */
+      V33.busy = false;
+      try{ if(V33.want){ history.replaceState(V33.want, ""); V33.want = null; } }catch(e){}
+      if(v33Over()) v33Layer();
+      if(V33.after){ V33.after = false; v33Push(); }
       return;
     }
-    if(st.layer){ try{ history.back(); }catch(x){} return; }
-    if(!st.pulse || !ME) return;
-    V33.pop = true;
-    try{ go(st.p || "home", st.a || undefined); } finally { V33.pop = false; }
+    const st = v33St();
+    V33.inPop = true;
+    try{
+      if(v33CloseTop()){ if(v33Over()) v33Layer(); return; }
+      if(st.layer){ V33.busy = true; history.back(); return; }
+      if(!st.pulse || !ME) return;
+      V33.pop = true;
+      go(st.p || "home", st.a || undefined);
+    } finally { V33.pop = false; V33.inPop = false; }
   });
 }
 
@@ -7112,7 +7145,7 @@ function v16Set(id){
    screen (and every 15 minutes) it reads that tiny file. If a newer version is
    out, Pulse reloads itself, but only when you are not typing and no window is
    open; otherwise it shows "New version ready · Update". */
-const V34_VER = "V77.39";
+const V34_VER = "V77.40";
 const V34 = { t:0 };
 function v34Newer(a, b){
   const p = s => String(s).replace(/^V/, "").split(".").map(Number);
@@ -8284,7 +8317,7 @@ function pageV4More(){
     <button class="v-btn sm" onclick="doLogout()">${vi("logout","sm")} Sign out</button>
   </div>
   ${v33Me(perm)}
-  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.39</div>`;
+  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.40</div>`;
 }
 
 /* V75: the entrance animation plays when a page opens, not on every
