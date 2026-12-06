@@ -1,5 +1,14 @@
 # Changelog
 
+## V77.36 — 2026-12-06
+
+- Changed: five tabs for everyone: Today, NGOs, OKRs, Finance, Me. Each person sees only their own NGOs.
+- Changed: NGOs tab is a logo grid (4 per row) with a red late count, and filters All / Needs you / Over budget / Passive.
+- Changed: Today tiles are Diary, My OKRs and Bills. Finance tab starts with My bills and Debit notes from email. Add OKRs button on the OKRs tab.
+- Changed: Me is grouped (My day, Team follow-up, OKR sheets, Settings, People and logins, More tools) with plainer descriptions.
+- Fixed: the phone Back button no longer closes Pulse. It closes an open window first, then goes back one page.
+- No data or rules changes.
+
 ## V77.35 — 2026-12-06
 
 - Added: Me > Bills (team only). Take a photo of a bill; Pulse finds the paper, straightens it (including fold zig-zag) and makes a clean black-and-white scan. Fix edges, Turn and Keep colour if needed.

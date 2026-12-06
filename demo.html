@@ -1957,6 +1957,29 @@ button.v-obj-h{padding:16px;gap:14px}
 @keyframes v5-ripple{from{opacity:.7;transform:scale(1)}to{opacity:0;transform:scale(1.9)}}
 @media (prefers-reduced-motion:reduce){.v5-hero,.v-grp,.v5-bar i{animation:none}.v-item.leave{transition:none}}
 /* V77 overview */
+/* V77.36 layout */
+.v33-chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+.v33-chip{height:34px;padding:0 12px;border-radius:99px;border:1px solid var(--v-n200);background:var(--v-surface);font:inherit;font-size:12.5px;font-weight:600;color:var(--v-n700);cursor:pointer}
+.v33-chip b{font-weight:700;color:var(--v-n500);margin-left:2px}.v33-chip.on{background:var(--v-n900);border-color:var(--v-n900);color:#fff}.v33-chip.on b{color:rgba(255,255,255,.7)}
+.v33-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 8px;margin-bottom:8px}
+@media (min-width:700px){.v33-grid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}}
+.v33-ng{border:0;background:none;padding:2px 0;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;font:inherit;min-width:0;border-radius:14px}
+.v33-ng:focus-visible{outline:2px solid var(--v-primary);outline-offset:2px}
+.v33-lg{position:relative;display:block}
+.v33-lg .v-mono{width:62px;height:62px;border-radius:18px;font-size:17px;box-shadow:0 1px 2px rgba(30,22,70,.06),0 6px 14px -8px rgba(30,22,70,.25)}
+.v33-lg .v-mono img{width:100%;height:100%;object-fit:contain}
+.v33-lg em{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:var(--c-late,#e5484d);color:#fff;font-style:normal;font-size:11px;font-weight:700;display:grid;place-items:center;border:2px solid var(--v-bg,#f3f2f8)}
+.v33-nm{font-size:11.5px;font-weight:600;color:var(--v-n800);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+.v33-ng.pas .v-mono{opacity:.42;filter:grayscale(.6)}.v33-ng.pas .v33-nm{color:var(--v-n400)}
+.v13-tiles.v13-tiles.v33-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.v13-tiles.v13-tiles.v33-3.has-add{grid-template-columns:repeat(3,minmax(0,1fr)) 46px}
+.v13-tiles.v13-tiles.v33-3 .v13-tile{padding:10px 6px;gap:6px;flex-direction:column;align-items:center;text-align:center}
+.v13-tiles.v13-tiles.v33-3 .v13-tt{align-items:center;min-width:0;max-width:100%}
+.v13-tiles.v13-tiles.v33-3 .v13-tt b{font-size:15px}
+.v13-tiles.v13-tiles.v33-3 .v13-tt small{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.v13-tiles.v13-tiles.v33-3 .v13-ic{width:30px;height:30px}
+.v33-addokr{margin-top:8px}
+@media (min-width:768px){.v33-addokr{display:none}}
 /* V77.33 bills */
 .v31-th.nob{display:flex;align-items:center;justify-content:center;text-align:center;font-size:10.5px;font-weight:650;line-height:1.2;color:var(--v-n500);background:var(--v-n100,#f1f0f5)}.v31-nobtn{width:100%;justify-content:center;margin:-4px 0 10px;height:40px}.v31-none{max-width:420px;margin:40px auto;padding:20px;text-align:center;font-size:15px;color:var(--v-n700);background:#fff;border-radius:14px}
 .v31-ocr{display:block;min-height:18px;margin-top:6px;font-size:12.5px;color:var(--v-n500)}.v31-ocr.busy::before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:50%;border:2px solid var(--v-n300);border-top-color:var(--v-primary);animation:v31-spin .8s linear infinite;vertical-align:-1px}.v31-ocr.ok{color:var(--c-done,#12a150)}.v31-ocr.fail{color:var(--c-late,#e5484d)}
@@ -4281,8 +4304,8 @@ function navItems(){
     { id:"home",   label: ME.role==="PM" ? "Overview" : "Today", ic:"home", sec:"", primary:true, count: urgent || null, hot:true },
     { id:"myngos", label:"NGOs", ic:"building", sec:"", primary:true },
     { id:"myokr",  label:"OKRs", ic:"target",   sec:"", primary:true },
-    { id:"more",   label:"Me",   ic:"users",    sec:"", primary:true },
-    { id:"money",  label:"Budget & debit notes", ic:"wallet", hidden:true }
+    { id:"money",  label:"Finance", ic:"wallet", sec:"", primary:true },
+    { id:"more",   label:"Me",   ic:"users",    sec:"", primary:true }
   ].concat(mapped.map(x=>Object.assign(x, { hidden:true })));
 }
 function buildNav(){
@@ -4315,6 +4338,7 @@ function go(page, arg){
   toggleSide(false);          // collapse the mobile sidebar after navigating
   window.scrollTo(0,0);
   render();
+  v33Wire(); v33Push();
 }
 function render(){
   if(!ME) return;
@@ -4693,8 +4717,7 @@ function v4TabItems(items){
   return items.slice(0,5);
 }
 function v4ActiveTab(){
-  if(CUR_PAGE==="ngo2" || CUR_PAGE==="ngo") return "myngos";
-  if(CUR_PAGE==="money") return "home";
+  if(V33_TAB[CUR_PAGE]) return V33_TAB[CUR_PAGE];
   if(CUR_PAGE==="home" || CUR_PAGE==="myngos" || CUR_PAGE==="myokr" || CUR_PAGE==="more") return CUR_PAGE;
   return v4IsTeam() ? "more" : CUR_PAGE;
 }
@@ -4707,7 +4730,7 @@ function v4BuildTabbar(items){
       ${it.hot && it.count ? `<span class="v-dot">${it.count}</span>` : ""}
     </button>`).join("");
 }
-const V4_TITLES = { home:"Today", myngos:"NGOs", myokr:"OKRs", money:"Budget & debit notes", more:"Me" };
+const V4_TITLES = { home:"Today", myngos:"NGOs", myokr:"OKRs", money:"Finance", more:"Me" };
 function v4AfterRender(){
   const c = el("content");
   const key = CUR_PAGE+"|"+(PAGE_ARG||"")+"|"+(CUR_PAGE==="ngo2" ? (V4.ngoTab[PAGE_ARG]||"okr") : CUR_PAGE==="myokr" ? V4.myView : "");
@@ -4726,7 +4749,7 @@ function v4AfterRender(){
   if(bar){ bar.classList.toggle("always", V4_PAGES_NEW.indexOf(CUR_PAGE)<0); bar.classList.toggle("scrolled", window.scrollY > 48); }
   const back = el("v4Back");
   if(back){
-    const showBack = CUR_PAGE==="ngo2" || CUR_PAGE==="ngo" || CUR_PAGE==="money" ||
+    const showBack = CUR_PAGE==="ngo2" || CUR_PAGE==="ngo" ||
       (v4IsTeam() && V4_PAGES_NEW.indexOf(CUR_PAGE)<0 && window.innerWidth<768);
     back.classList.toggle("show", showBack);
   }
@@ -4747,6 +4770,8 @@ function v4Back(){
   if(CUR_PAGE==="ngo") return go("ngo2", PAGE_ARG);
   if(CUR_PAGE==="ngo2") return go("myngos");
   if(CUR_PAGE==="money") return go("home");
+  if(["bills","debits","budget","fdnms"].indexOf(CUR_PAGE)>=0) return go("money");
+  if(CUR_PAGE==="diary" || CUR_PAGE==="daily") return go("home");
   go(window.innerWidth<768 ? "more" : "home");
 }
 
@@ -4761,6 +4786,7 @@ function v4OpenSheet(title, body, center){
     <div class="v-sheet-b">${body}</div>`;
   requestAnimationFrame(()=>{ bg.classList.add("show"); sh.classList.add("show"); });
   V4.sheetOpen = true;
+  v33Layer();
 }
 function v4CloseSheet(){
   const bg = el("v4SheetBg"), sh = el("v4Sheet");
@@ -6581,7 +6607,7 @@ function v31Tick(id){ if(V31.sel[id]) delete V31.sel[id]; else V31.sel[id] = 1; 
 function v31All(on){ V31.list.filter(b => !b.printed).forEach(b => { if(on) V31.sel[b.id] = 1; else delete V31.sel[b.id]; }); render(); }
 
 /* ---------- add / change a bill ---------- */
-function v31EdRoot(){ let r = el("v31Ed"); if(!r){ r = document.createElement("div"); r.id = "v31Ed"; r.className = "v31-ed"; document.body.appendChild(r); } return r; }
+function v31EdRoot(){ let r = el("v31Ed"); if(!r){ v33Layer(); r = document.createElement("div"); r.id = "v31Ed"; r.className = "v31-ed"; document.body.appendChild(r); } return r; }
 function v31EdClose(){ const r = el("v31Ed"); if(r) r.remove(); V31.ed = null; }
 async function v31Picked(inp){
   const f = inp.files && inp.files[0]; inp.value = "";
@@ -6757,7 +6783,7 @@ function v31SheetPages(bills){
 }
 function v31PrDraw(){
   const pr = V31.pr; if(!pr) return;
-  let r = el("v31Print"); if(!r){ r = document.createElement("div"); r.id = "v31Print"; document.body.appendChild(r); }
+  let r = el("v31Print"); if(!r){ v33Layer(); r = document.createElement("div"); r.id = "v31Print"; document.body.appendChild(r); }
   const bills = v31Sort(pr.ids.map(id => V31.list.find(b => b.id === id)).filter(Boolean));
   const num = {}; bills.forEach((b, i) => { num[b.id] = i + 1; });
   const pics = bills.filter(b => b.img), noPic = bills.length - pics.length;
@@ -6878,6 +6904,136 @@ async function v32Read(e){
   if(got.date && d && (!e.dateTouched)){ d.value = got.date; e.date = got.date; filled.push("date"); }
   e.ocr = "done";
   v32Hint(filled.length ? "Read " + filled.join(" and ") + " from the bill. Please check." : "Couldn't read the amount. Please type it.", filled.length ? "ok" : "fail");
+}
+/* ===== V77.36 five tabs, NGO logo grid, phone Back button ===== */
+/* which tab a page belongs to */
+const V33_TAB = { home:"home", diary:"home", daily:"home", myngos:"myngos", ngo2:"myngos", ngo:"myngos", myokr:"myokr", okrupload:"myokr",
+  money:"money", bills:"money", debits:"money", budget:"money", fdnms:"money", more:"more" };
+
+/* ---- NGO logo grid ---- */
+const V33 = { f:"all", hist:false, skip:0 };
+function v33Pas(n){ return (n.partnership||"Active") !== "Active"; }
+function v33Filt(list){
+  const f = V33.f;
+  if(f === "late") return list.filter(n => v4NgoStats(n.id).late > 0);
+  if(f === "over") return list.filter(n => { const s = v4NgoStats(n.id); return s.total && s.used > 100; });
+  if(f === "pas") return list.filter(v33Pas);
+  return list;
+}
+function v33Tile(n){
+  const st = v4NgoStats(n.id);
+  return `<button class="v33-ng ${v33Pas(n) ? "pas" : ""}" onclick="go('ngo2','${jsArg(n.id)}')" aria-label="${esc(n.short||n.name)}${st.late ? ", "+st.late+" late" : ""}">
+    <span class="v33-lg">${v4Mono(n)}${st.late ? `<em>${st.late > 9 ? "9+" : st.late}</em>` : ""}</span>
+    <span class="v33-nm">${esc(n.short||n.name)}</span></button>`;
+}
+function v33Grid(list){ return list.length ? `<div class="v33-grid">${list.map(v33Tile).join("")}</div>` : ""; }
+function v33Chips(all){
+  const c = { all:all.length, late:all.filter(n => v4NgoStats(n.id).late > 0).length,
+    over:all.filter(n => { const s = v4NgoStats(n.id); return s.total && s.used > 100; }).length, pas:all.filter(v33Pas).length };
+  const L = [["all","All"],["late","Needs you"],["over","Over budget"],["pas","Passive"]].filter(x => x[0] === "all" || c[x[0]]);
+  return L.length > 1 ? `<div class="v33-chips">${L.map(x => `<button class="v33-chip ${V33.f===x[0] ? "on" : ""}" onclick="V33.f='${x[0]}';v33NgoRedraw()">${x[1]} <b>${c[x[0]]}</b></button>`).join("")}</div>` : "";
+}
+function v33NgoRedraw(){ const b = el("v4NgoList"); if(b) b.innerHTML = v4NgoListHtml(); }
+
+/* ---- Today tiles ---- */
+function v33OkrTile(){
+  const rows = v4RowsOf(ME.id).filter(r => r.month === TODAY_MONTH && r.type === "kr");
+  const done = rows.filter(r => r.status === "Done").length;
+  return `<button class="v13-tile v33-t" onclick="V4.myPerson=null;go('myokr')">
+      <span class="v13-ic">${vi("target")}</span>
+      <span class="v13-tt"><b>${rows.length ? done+"/"+rows.length : "—"}</b><small>My OKRs</small></span></button>`;
+}
+function v33BillTile(){
+  if(!v31Can()) return "";
+  const n = (V31.list && V31.uid === ME.id) ? V31.list.filter(b => !b.printed).length : null;
+  return `<button class="v13-tile v33-t" onclick="go('bills')">
+      <span class="v13-ic">${vi("receipt")}</span>
+      <span class="v13-tt"><b>${n === null ? "+" : n}</b><small>${n ? "Bills to print" : "Add bill"}</small></span></button>`;
+}
+
+/* ---- Finance tab: my bills first, then my NGOs' money ---- */
+function v33FinTop(){
+  const all = navItems(), has = id => all.some(i => i.id === id);
+  if(v31Can() && (!V31.list || V31.uid !== ME.id)){ V31.uid = ME.id; V31.list = null; v31Load(); }
+  const ids = new Set(v4MyNgos().map(n => n.id));
+  const rev = (DB.debits||[]).filter(d => d && ids.has(d.ngoId) && d.pendingReview).length;
+  const todo = V31.list ? V31.list.filter(b => !b.printed) : [];
+  const sum = todo.reduce((s, b) => s + (Number(b.amount)||0), 0);
+  const rows = [
+    v31Can() ? v4NavRow("receipt", "My bills", todo.length ? todo.length+" to print · "+fmtRsFull(sum) : "Photo a bill, print several on A4", "go('bills')") : "",
+    has("debits") ? v4NavRow("checksq", "Debit notes from email", rev ? rev+" waiting for your okay" : "Nothing waiting for your okay", "go('debits')") : "",
+    has("fdnms") ? v4NavRow("swap", "Fund disbursement", "Disbursement workflow", "go('fdnms')") : "",
+    has("budget") ? v4NavRow("chart", "Finance books", "Budget books and reports", "go('budget')") : ""
+  ].join("");
+  return rows ? `<div class="v-list" style="margin-bottom:6px">${rows}</div>` : "";
+}
+
+/* ---- phone Back button: step back inside Pulse ---- */
+function v33Over(){ return !!(V4.sheetOpen || el("v31Ed") || el("v31Print") || document.querySelector(".modal-bg.show, .modal.show")); }
+function v33Push(){
+  if(V33.pop) return;
+  try{
+    const st = { pulse:1, p:CUR_PAGE, a:PAGE_ARG||null };
+    const cur = history.state || {};
+    if(!cur.pulse){ history.replaceState(st, ""); return; }
+    if(cur.p === st.p && cur.a === st.a && !cur.layer) return;
+    history.pushState(st, "");
+  }catch(e){}
+}
+function v33Layer(){ try{ if(!(history.state||{}).layer) history.pushState({ pulse:1, p:CUR_PAGE, a:PAGE_ARG||null, layer:1 }, ""); }catch(e){} }
+function v33CloseTop(){
+  if(el("v31Print")){ v31PrClose(); return true; }
+  if(el("v31Ed")){ v31EdCancel(); return true; }
+  if(V4.sheetOpen){ v4CloseSheet(); return true; }
+  return false;
+}
+function v33Wire(){
+  if(window._v33) return; window._v33 = true;
+  window.addEventListener("popstate", e => {
+    const st = e.state || {};
+    if(v33CloseTop()){
+      /* something was open: closing it is this Back press; keep the page */
+      if(el("v31Ed") || el("v31Print") || V4.sheetOpen) v33Layer();
+      return;
+    }
+    if(st.layer){ try{ history.back(); }catch(x){} return; }
+    if(!st.pulse || !ME) return;
+    V33.pop = true;
+    try{ go(st.p || "home", st.a || undefined); } finally { V33.pop = false; }
+  });
+}
+
+/* ---- Me, in groups ---- */
+function v33Me(perm){
+  const all = navItems(), has = id => all.some(i => i.id === id), pm = ME.role === "PM";
+  const tool = (id, ic, t, s) => has(id) ? v4NavRow(ic, t, s, "go('"+id+"')") : "";
+  const G = [
+    ["My day", [
+      v12Can() ? v4NavRow("cal", "Diary", "Your day, 2 hours at a time. Hourly sheet inside", "V12.day=null;go('diary')") : ""]],
+    ["Team follow-up", [
+      v4IsTeam() && ME.role!=="Viewer" ? v4NavRow("checksq", "Weekly summary", "Each person: done last week, overdue, due this week", "v23OpenWeek()") : "",
+      pm ? v4NavRow("alert", "Needs attention", "Who has overdue work or NGOs with no update for 2 weeks", "v23OpenFollow()") : ""]],
+    ["OKR sheets", [
+      v14Targets().length ? v4NavRow("upload", "Add OKRs", "Paste a sheet link, an Excel file or rows", "v14AddOkr()") : "",
+      v14Targets().length ? v4NavRow("link", "Linked sheets", "Add or check OKR sheet links", "v20Refresh()") : "",
+      pm ? tool("okrupload", "upload", "Team MBO import", "Upload monthly MBO sheets") : ""]],
+    ["Settings", [
+      v7InstallKind() ? v4NavRow("sparkle", "Install Pulse", "Add it to your home screen", "v7Install()") : "",
+      perm ? v4NavRow("bell", "Deadline reminders", perm, "v4OpenNotifs()") : "",
+      v4IsTeam() ? v4NavRow("cal", V27.past ? "Hide past months" : "Past months", V27.past ? "Earlier months are showing now" : "Hidden. Tap to show them in OKRs and NGOs", "v27Toggle()") : "",
+      v4NavRow("key", "Change password", "Choose a new password", "v14ChangePw()")]],
+    ["People and logins", [
+      pm ? v4NavRow("users", "Who reports to whom", "Pick each person's manager", "v30Reports()") : "",
+      pm ? v4NavRow("users", "Reset a password", "For anyone in the team or an NGO", "v14Logins()") : "",
+      pm ? v4NavRow("gear", "Edit your login", "Your username and password", "openPmForm()") : "",
+      pm ? tool("admin", "gear", "Admin", "Logins and settings") : ""]],
+    ["More tools", [
+      tool("bets", "flag", "Milestones", "Annual targets by NGO"),
+      pm ? tool("ngos", "building", "NGO register", "Add and edit partners") : "",
+      tool("tasks", "list", "All NGO actions", "Every action item"),
+      tool("docs", "folder", "Documents", "Agreements and files")]]
+  ];
+  return G.map(g => { const r = g[1].filter(Boolean).join(""); return r ? v4Sec(g[0]) + `<div class="v-list">${r}</div>` : ""; }).join("");
 }
 /* ===== V77.16 Home filter + NGO row ===== */
 const V16 = { f:undefined, xl:false };
@@ -7047,7 +7203,7 @@ function pageV13Home(){
     </div>` : ""}
   </div>
   ${v28Box()}
-  <div class="v13-tiles ${v7ActNgos().length ? "has-add" : ""}">${diary}${ME.role==="PM" ? v15MoneyTile(stats) : ngoTile}${v7ActNgos().length ? `<button class="v13-add" onclick="v7QuickAct()" aria-label="Add an action item for an NGO" title="Add an action item">${vi("plus")}</button>` : ""}</div>
+  <div class="v13-tiles v33-3 ${v7ActNgos().length ? "has-add" : ""}">${diary}${v33OkrTile()}${v33BillTile()}${v7ActNgos().length ? `<button class="v13-add" onclick="v7QuickAct()" aria-label="Add an action item for an NGO" title="Add an action item">${vi("plus")}</button>` : ""}</div>
   ${v16Row()}
   ${v7InstallCard()}
   ${v4RemindCard() ? `<button class="v13-remind" onclick="v4OpenNotifs()">${vi("bell","sm")}<span>Reminders are off on this phone</span><b>Turn on ${vi("chevr","xs")}</b></button>` : ""}`;
@@ -7293,8 +7449,10 @@ function v4NgoListHtml(){
   const mine = v4NgoFilter(v4MyNgos()), team = v4NgoFilter(v4TeamNgos());
   if(!mine.length && !team.length) return `<div class="v-card">${v4Empty("search", V4.q ? "No NGO matches" : "No NGOs assigned yet",
       V4.q ? "Try a different name or state." : "Ask the Program Manager to assign partners to you in Admin.")}</div>`;
-  return (mine.length ? `<div class="v-list">${mine.map(n=>v4NgoCard(n)).join("")}</div>` : "")
-    + (team.length ? v4Sec("My team's NGOs", team.length) + `<div class="v-list">${team.map(n=>v4NgoCard(n)).join("")}</div>` : "");
+  const fm = v33Filt(mine), ft = v33Filt(team);
+  return v33Chips(mine.concat(team)) + v33Grid(fm)
+    + (ft.length ? v4Sec("My team's NGOs", ft.length) + v33Grid(ft) : "")
+    + (!fm.length && !ft.length ? `<div class="v-calm">${vi("check")} None here.</div>` : "");
 }
 function pageV4Ngos(){
   const mine = v4MyNgos();
@@ -7768,7 +7926,7 @@ function pageV4MyOkr(){
                    late: cur.filter(r=>r.status!=="Done" && r.deadline && v4DaysTo(r.deadline)<0).length };
   return `
   <div class="v-head"><div><h1>${isMe ? "My OKRs" : esc(person.name)}</h1>
-      <p>${isMe ? "Your key results and action items" : esc(person.title||"Partnership Lead")}</p></div>
+      <p>${isMe ? "Your key results and action items" : esc(person.title||"Partnership Lead")}</p>${isMe && v14Targets().length ? `<button class="v-btn sm v33-addokr" onclick="v14AddOkr()">${vi("upload","sm")} Add OKRs</button>` : ""}</div>
     <div class="v-head-act v-hide-m">${add}</div></div>
   ${(people.length>1 || months.length || ME.role==="PM") ? `<div class="v7-pick">
     ${people.length>1 ? `<label class="v7-sel">${vi("users","sm")}<select aria-label="Person" onchange="v4SetPerson(this.value)">${people.map(p=>`<option value="${esc(p.id)}" ${p.id===pid?"selected":""}>${p.id===ME.id?"Me":esc(p.name)}</option>`).join("")}</select>${vi("chevd","xs")}</label>` : ""}
@@ -7998,7 +8156,8 @@ function pageV4Money(){
                   .sort((a,b)=>(b.date||"").localeCompare(a.date||""));
   const lim = V4.moneyMore ? 500 : 25;
   return `
-  <div class="v-head"><div><h1>Budget &amp; debit notes</h1><p>${ngos.length} NGO${ngos.length===1?"":"s"} · FY ${esc(FY_MONTHS[0].slice(0,4))}–${esc(FY_END.slice(2,4))}</p></div></div>
+  <div class="v-head"><div><h1>Finance</h1><p>Your bills, and the money of your ${ngos.length} NGO${ngos.length===1?"":"s"} · FY ${esc(FY_MONTHS[0].slice(0,4))}–${esc(FY_END.slice(2,4))}</p></div></div>
+  ${v33FinTop()}
   <div class="v-sumblock">
     <div class="big">${fmtRs(spent)}</div>
     <div class="of">spent of ${fmtRs(budget)} · ${budget ? pct(spent,budget)+"% used" : "no budget yet"}</div>
@@ -8068,9 +8227,8 @@ function pageV4More(){
     <div style="flex:1;min-width:0"><b>${esc(ME.name)}</b><small>${esc(ME.title||ME.role)}</small></div>
     <button class="v-btn sm" onclick="doLogout()">${vi("logout","sm")} Sign out</button>
   </div>
-  <div class="v-list" style="margin-top:12px">${rows}</div>
-  ${tools ? v4Sec("Programme tools") + `<div class="v-grid c2 v-stagger">${tools}</div>` : ""}
-  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.35</div>`;
+  ${v33Me(perm)}
+  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.36</div>`;
 }
 
 /* V75: the entrance animation plays when a page opens, not on every
