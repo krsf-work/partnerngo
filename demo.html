@@ -7145,7 +7145,7 @@ function v16Set(id){
    screen (and every 15 minutes) it reads that tiny file. If a newer version is
    out, Pulse reloads itself, but only when you are not typing and no window is
    open; otherwise it shows "New version ready · Update". */
-const V34_VER = "V77.40";
+const V34_VER = "V77.41";
 const V34 = { t:0 };
 function v34Newer(a, b){
   const p = s => String(s).replace(/^V/, "").split(".").map(Number);
@@ -7715,7 +7715,13 @@ function v29Slots(day){ return String(day || TODAY_ISO) >= V29_FROM ? [9, 11, 14
 const V12_LANGS = [["en-IN","EN"],["hi-IN","हि"],["gu-IN","ગુ"]];
 const V12 = { slot:null, tag:null, draft:"", rec:null, lang:null, day:null };
 function v12Can(){ return !!ME && (ME.role==="APL" || ME.role==="Programme" || ME.role==="PM"); }
-function v12Hours(){ const r = dailyRec(ME.id, TODAY_ISO); return (r && r.hours) || {}; }
+function v12Yest(){ const d = new Date(TODAY_ISO+"T12:00:00"); d.setDate(d.getDate()-1); return dailyIso(d); }
+function v12D(){ return V12.eday || TODAY_ISO; }
+function v12GoYest(){ if(V4.sheetOpen){ if(typeof V13 !== "undefined") V13.diary = false; v4CloseSheet(); } V12.day = v12Yest(); go("diary"); }
+/* yesterday still has empty slots (Sundays are skipped) */
+function v12YMiss(){ const y = v12Yest(); if(new Date(y+"T12:00:00").getDay() === 0) return false;
+  const r = dailyRec(ME.id, y), h = (r && r.hours) || {}; return v29Slots(y).some(x => !v12Entry(h, x)); }
+function v12Hours(){ const r = dailyRec(ME.id, v12D()); return (r && r.hours) || {}; }
 /* a slot counts as filled if either of its two hours has something (old sheet or quick diary) */
 function v12Entry(hours, s){
   const a = hours[String(s)], b = hours[String(s+1)];
@@ -7730,6 +7736,7 @@ function v12NowSlot(){
   return V12_SLOTS[Math.floor((h-9)/2)];
 }
 function v12Pick(hours){
+  if(V12.eday){ const open = v29Slots(V12.eday).filter(x => !v12Entry(hours, x)); return open.length ? open[0] : null; }
   const now = v12NowSlot();
   if(now !== 99 && now > 0 && !v12Entry(hours, now)) return now;
   const past = v29Slots().filter(s => (now === 99 || s < now) && !v12Entry(hours, s));
@@ -7748,22 +7755,24 @@ function v12Tags(){
   ["Meeting","Field visit","Calls","Desk work"].forEach(t => out.push(t));
   return out.slice(0, 10);
 }
-function v12DiaryCard(){
+function v12DiaryCard(eday){
   if(!v12Can() || !Array.isArray(DB.dailyLogs)) return "";
-  v28Restore();
-  const hours = v12Hours(), now = v12NowSlot();
-  const done = v29Slots().filter(s => v12Entry(hours, s)).length;
-  if(V12.slot === null || v29Slots().indexOf(V12.slot) < 0) V12.slot = v12Pick(hours);
+  eday = eday || null;
+  if(V12.eday !== eday){ v12StopMic(); V12.eday = eday; V12.slot = null; V12.draft = ""; V12.tag = null; }
+  if(!eday) v28Restore();
+  const hours = v12Hours(), now = eday ? 99 : v12NowSlot(), SL = v29Slots(v12D());
+  const done = SL.filter(s => v12Entry(hours, s)).length;
+  if(V12.slot === null || SL.indexOf(V12.slot) < 0) V12.slot = v12Pick(hours);
   const sel = V12.slot;
-  const pills = v29Slots().map(s => {
+  const pills = SL.map(s => {
     const e = v12Entry(hours, s), st = e ? "done" : (s === now ? "now" : ((now === 99 || s < now) ? "miss" : "later"));
     return `<button class="v12-pill ${st} ${s===sel?"sel":""}" onclick="v12Select(${s})" aria-label="${V12_LONG[s]}${e?" · filled":""}">${e ? vi("check","xs") : ""}${V12_LABEL[s]}</button>`;
   }).join("");
   const team = ME.role==="PM" || dailyPeople().length > 1;
-  const head = `<div class="v12-top"><b>Diary</b><span>${done} of ${v29Slots().length} slots today</span>
-      <button class="v12-link" onclick="V12.day=null;go('diary')">${team ? "Team diary" : "All slots"} ${vi("chevr","xs")}</button></div>
+  const head = `<div class="v12-top"><b>Diary</b><span>${done} of ${SL.length} slots ${eday ? "yesterday" : "today"}</span>
+      ${eday ? "" : `${v12YMiss() ? `<button class="v12-link" onclick="v12GoYest()">Fill yesterday</button>` : ""}<button class="v12-link" onclick="V12.day=null;go('diary')">${team ? "Team diary" : "All slots"} ${vi("chevr","xs")}</button>`}</div>
     <div class="v12-slots">${pills}</div>`;
-  if(sel === null) return `<div class="v-card v12-diary">${head}<div class="v12-done">${vi("check","sm")} All of today's slots are filled. Tap a slot to change it.</div></div>`;
+  if(sel === null) return `<div class="v-card v12-diary">${head}<div class="v12-done">${vi("check","sm")} All of ${eday ? "yesterday's" : "today's"} slots are filled. Tap a slot to change it.</div></div>`;
   const cur = v12Entry(hours, sel);
   const text = V12.draft || (cur ? cur.text : "");
   const tag = V12.tag !== null ? V12.tag : (cur ? cur.tag : "");
@@ -7823,21 +7832,22 @@ async function v12Save(){
   v12StopMic();
   const ta = el("v12Txt"), txt = ta ? ta.value.trim() : "";
   if(!txt){ toast("Speak or type something first"); return; }
-  const s = V12.slot; if(v29Slots().indexOf(s) < 0) return;
+  const D = v12D(); if(D !== TODAY_ISO && D !== v12Yest()) return;
+  const s = V12.slot; if(v29Slots(D).indexOf(s) < 0) return;
   if(v28NewDay()){ V12.draft = txt; v28Draft(txt); toast("It is a new day. Pulse will reopen and keep your text"); setTimeout(()=>location.reload(), 1800); return; }
   const hours = v12Hours(), cur = v12Entry(hours, s);
   const tag = V12.tag !== null ? V12.tag : (cur ? cur.tag : "");
-  let rec = dailyRec(ME.id, TODAY_ISO);
-  if(!rec){ rec = { id:v28Id(ME.id, TODAY_ISO), aplId:ME.id, date:TODAY_ISO, hours:{}, comments:[], editedBy:ME.name, editedAt:TODAY_ISO }; DB.dailyLogs.push(rec); }
+  let rec = dailyRec(ME.id, D);
+  if(!rec){ rec = { id:v28Id(ME.id, D), aplId:ME.id, date:D, hours:{}, comments:[], editedBy:ME.name, editedAt:TODAY_ISO }; DB.dailyLogs.push(rec); }
   if(!rec.hours || typeof rec.hours !== "object") rec.hours = {};
   rec.hours[String(s)] = { for:String(tag||"").slice(0,120), detail:txt.slice(0,2000) };
   /* the slot's second hour was folded into this entry when it was shown */
   if(cur && rec.hours[String(s+1)]) delete rec.hours[String(s+1)];
   rec.editedBy = ME.name; rec.editedAt = TODAY_ISO;
   const hrs = {}; hrs[s] = rec.hours[String(s)];
-  v28Put(TODAY_ISO, hrs); v28Draft("");
+  v28Put(D, hrs); v28Draft("");
   V12.draft = ""; V12.tag = null; V12.slot = null;
-  const ok = await v28Send(TODAY_ISO, hrs); render();
+  const ok = await v28Send(D, hrs); render();
   toast(ok ? "Saved " + V12_LONG[s] : V28_WAIT);
   return ok;
 }
@@ -7863,6 +7873,7 @@ function pageV12Diary(){
     <div class="v12-day"><button class="v-iconbtn" onclick="v12Shift(-1)" aria-label="Previous day">${vi("chevr","sm")}</button>
       <b>${day===TODAY_ISO ? "Today" : esc(dailyDateLabel(day))}</b>
       <button class="v-iconbtn" onclick="v12Shift(1)" aria-label="Next day" ${day>=TODAY_ISO?"disabled":""}>${vi("chevr","sm")}</button></div>
+    ${day === v12Yest() ? v12DiaryCard(day) : ""}
     ${rows.map(card).join("")}
     <div style="text-align:center;margin-top:18px"><button class="v-btn ghost" onclick="go('daily')">${vi("cal","sm")} Hourly sheet and past days</button></div>`;
 }
@@ -8317,7 +8328,7 @@ function pageV4More(){
     <button class="v-btn sm" onclick="doLogout()">${vi("logout","sm")} Sign out</button>
   </div>
   ${v33Me(perm)}
-  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.40</div>`;
+  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.41</div>`;
 }
 
 /* V75: the entrance animation plays when a page opens, not on every

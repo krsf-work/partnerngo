@@ -1,5 +1,10 @@
 # Changelog
 
+## V77.41 — 2026-12-10
+
+- Added: fill yesterday's diary. The Diary pop-up shows a "Fill yesterday" link when yesterday has empty slots (not on Sundays). It opens yesterday's Diary page, where you pick a slot and Save; the entry goes into yesterday, not today. Only today and yesterday can be filled.
+- No data or rules changes.
+
 ## V77.40 — 2026-12-06
 
 - Fixed: the phone Back button kept you inside Pulse. Every tab tap was saved as a Back step. Now Back from any tab goes to Today, Back from Today leaves Pulse, Back from a page inside a tab goes up one level, and an open window is closed first. A window closed with its own X no longer leaves an extra Back step.
