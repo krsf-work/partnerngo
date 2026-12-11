@@ -1,5 +1,10 @@
 # Changelog
 
+## V77.42 — 2026-12-11
+
+- Changed: the diary can be filled for any past day, not only yesterday. On the Diary page, tap the date to pick a day (or use the arrows); every past day shows the slot editor. The Diary pop-up always has a link: "Fill yesterday" when yesterday has gaps, otherwise "Past days".
+- No data or rules changes.
+
 ## V77.41 — 2026-12-10
 
 - Added: fill yesterday's diary. The Diary pop-up shows a "Fill yesterday" link when yesterday has empty slots (not on Sundays). It opens yesterday's Diary page, where you pick a slot and Save; the entry goes into yesterday, not today. Only today and yesterday can be filled.

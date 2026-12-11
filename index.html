@@ -7142,7 +7142,7 @@ function v16Set(id){
    screen (and every 15 minutes) it reads that tiny file. If a newer version is
    out, Pulse reloads itself, but only when you are not typing and no window is
    open; otherwise it shows "New version ready · Update". */
-const V34_VER = "V77.41";
+const V34_VER = "V77.42";
 const V34 = { t:0 };
 function v34Newer(a, b){
   const p = s => String(s).replace(/^V/, "").split(".").map(Number);
@@ -7714,6 +7714,8 @@ const V12 = { slot:null, tag:null, draft:"", rec:null, lang:null, day:null };
 function v12Can(){ return !!ME && (ME.role==="APL" || ME.role==="Programme" || ME.role==="PM"); }
 function v12Yest(){ const d = new Date(TODAY_ISO+"T12:00:00"); d.setDate(d.getDate()-1); return dailyIso(d); }
 function v12D(){ return V12.eday || TODAY_ISO; }
+function v12DayWord(d){ return !d || d === TODAY_ISO ? "today" : d === v12Yest() ? "yesterday" : "on " + dailyDateLabel(d); }
+function v12GoDay(v){ if(!/^\d{4}-\d{2}-\d{2}$/.test(v || "")) return; V12.day = v >= TODAY_ISO ? null : v; render(); }
 function v12GoYest(){ if(V4.sheetOpen){ if(typeof V13 !== "undefined") V13.diary = false; v4CloseSheet(); } V12.day = v12Yest(); go("diary"); }
 /* yesterday still has empty slots (Sundays are skipped) */
 function v12YMiss(){ const y = v12Yest(); if(new Date(y+"T12:00:00").getDay() === 0) return false;
@@ -7766,10 +7768,10 @@ function v12DiaryCard(eday){
     return `<button class="v12-pill ${st} ${s===sel?"sel":""}" onclick="v12Select(${s})" aria-label="${V12_LONG[s]}${e?" · filled":""}">${e ? vi("check","xs") : ""}${V12_LABEL[s]}</button>`;
   }).join("");
   const team = ME.role==="PM" || dailyPeople().length > 1;
-  const head = `<div class="v12-top"><b>Diary</b><span>${done} of ${SL.length} slots ${eday ? "yesterday" : "today"}</span>
-      ${eday ? "" : `${v12YMiss() ? `<button class="v12-link" onclick="v12GoYest()">Fill yesterday</button>` : ""}<button class="v12-link" onclick="V12.day=null;go('diary')">${team ? "Team diary" : "All slots"} ${vi("chevr","xs")}</button>`}</div>
+  const head = `<div class="v12-top"><b>Diary</b><span>${done} of ${SL.length} slots ${esc(v12DayWord(eday))}</span>
+      ${eday ? "" : `<button class="v12-link" onclick="v12GoYest()">${v12YMiss() ? "Fill yesterday" : "Past days"}</button><button class="v12-link" onclick="V12.day=null;go('diary')">${team ? "Team diary" : "All slots"} ${vi("chevr","xs")}</button>`}</div>
     <div class="v12-slots">${pills}</div>`;
-  if(sel === null) return `<div class="v-card v12-diary">${head}<div class="v12-done">${vi("check","sm")} All of ${eday ? "yesterday's" : "today's"} slots are filled. Tap a slot to change it.</div></div>`;
+  if(sel === null) return `<div class="v-card v12-diary">${head}<div class="v12-done">${vi("check","sm")} All slots ${esc(v12DayWord(eday))} are filled. Tap a slot to change it.</div></div>`;
   const cur = v12Entry(hours, sel);
   const text = V12.draft || (cur ? cur.text : "");
   const tag = V12.tag !== null ? V12.tag : (cur ? cur.tag : "");
@@ -7829,7 +7831,7 @@ async function v12Save(){
   v12StopMic();
   const ta = el("v12Txt"), txt = ta ? ta.value.trim() : "";
   if(!txt){ toast("Speak or type something first"); return; }
-  const D = v12D(); if(D !== TODAY_ISO && D !== v12Yest()) return;
+  const D = v12D(); if(!/^\d{4}-\d{2}-\d{2}$/.test(D) || D > TODAY_ISO) return;
   const s = V12.slot; if(v29Slots(D).indexOf(s) < 0) return;
   if(v28NewDay()){ V12.draft = txt; v28Draft(txt); toast("It is a new day. Pulse will reopen and keep your text"); setTimeout(()=>location.reload(), 1800); return; }
   const hours = v12Hours(), cur = v12Entry(hours, s);
@@ -7868,9 +7870,9 @@ function pageV12Diary(){
   };
   return `<div class="v-head"><div><h1>Diary</h1><p>${ppl.length>1 ? "Your team, 2 hours at a time" : "Your day, 2 hours at a time"}</p></div></div>
     <div class="v12-day"><button class="v-iconbtn" onclick="v12Shift(-1)" aria-label="Previous day">${vi("chevr","sm")}</button>
-      <b>${day===TODAY_ISO ? "Today" : esc(dailyDateLabel(day))}</b>
+      <label class="v12-dpick" style="position:relative;display:inline-flex;align-items:center;gap:6px;cursor:pointer"><b>${day===TODAY_ISO ? "Today" : esc(dailyDateLabel(day))}</b> ${vi("cal","xs")}<input type="date" max="${TODAY_ISO}" value="${day}" onchange="v12GoDay(this.value)" aria-label="Pick a day" style="position:absolute;inset:0;opacity:0;width:100%;cursor:pointer"></label>
       <button class="v-iconbtn" onclick="v12Shift(1)" aria-label="Next day" ${day>=TODAY_ISO?"disabled":""}>${vi("chevr","sm")}</button></div>
-    ${day === v12Yest() ? v12DiaryCard(day) : ""}
+    ${day < TODAY_ISO ? v12DiaryCard(day) : ""}
     ${rows.map(card).join("")}
     <div style="text-align:center;margin-top:18px"><button class="v-btn ghost" onclick="go('daily')">${vi("cal","sm")} Hourly sheet and past days</button></div>`;
 }
@@ -8325,7 +8327,7 @@ function pageV4More(){
     <button class="v-btn sm" onclick="doLogout()">${vi("logout","sm")} Sign out</button>
   </div>
   ${v33Me(perm)}
-  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.41</div>`;
+  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.42</div>`;
 }
 
 /* V75: the entrance animation plays when a page opens, not on every
