@@ -5293,9 +5293,10 @@ async function v7NgoRead(ngoId){
         if(!objective && !kr) return;
         let month = String(pickCol(r,["month"])).trim();
         if(!/^\d{4}-\d{2}$/.test(month)) month = defMonth;
+        const due = pickCol(r,["timeline","targetdate","duedate","deadline"]);
         recs.push({ month, objNum: parseInt(pickCol(r,["objectiveno","objno","objnum","no"]))||1,
           objective: objective || "(untitled objective)", kr: kr || "(untitled key result)",
-          timeline: String(pickCol(r,["timeline","targetdate","duedate","deadline"])).trim(),
+          timeline: (V14.how!=="link" && tmParseDate(due, +month.slice(0,4))) || String(due).trim(), isOther: v44Other(r),
           status: v7MboStatus(tmNormStatus(pickCol(r,["status"]))),
           comment: String(pickCol(r,["comment","remark","note"])).trim(), ref: String(pickCol(r,["reference","ref","link"])).trim() });
       });
@@ -5524,6 +5525,15 @@ function v14ReadPaste(){
 function v14Sheets(wb){
   return wb.SheetNames.map(name=>({ name, cells: XLSX.utils.sheet_to_json(wb.Sheets[name], { header:1, defval:"", blankrows:true }) }));
 }
+/* V77.44: a plain NGO sheet can say the month (2026-12) and the type (Main /
+   Other) on each row. Then the rows are read one by one, so none is filed
+   under the month picked in the window. Not for linked sheets: Refresh from
+   Drive files those by the month saved with the link, and both must agree. */
+function v44OwnCols(wb){
+  return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval:"" }).some(r=>
+    /^\d{4}-\d{2}$/.test(String(pickCol(r,["month"])).trim()) || v44Other(r));
+}
+function v44Other(r){ return String(pickCol(r,["type"])).toLowerCase().includes("other"); }
 /* read the workbook; when it has no "MBO - <Month Year>" heading, try again
    with the month picked above as the heading */
 function v14Run(wb){
@@ -5532,7 +5542,7 @@ function v14Run(wb){
   V14.raw = wb;
   let sheets = v14Sheets(wb);
   let res = tmReadSheets(sheets, owner, genId("imp"), TODAY_ISO);
-  if(!res.rows.length){
+  if(!res.rows.length && !(isNgo && V14.how!=="link" && v44OwnCols(wb))){
     const FULL = ["January","February","March","April","May","June","July","August","September","October","November","December"];
     const heading = "MBO - " + FULL[+m.slice(5,7)-1] + " " + m.slice(0,4);
     const s2 = sheets.map(sh=>({ name: tmSheetKind(sh.name) ? sh.name : "MBO", cells: [[heading], []].concat(sh.cells) }));
@@ -5685,7 +5695,7 @@ async function v20Save(){
   }
   const linked = V14.how==="link" && !!V14.src, tgt0 = V14.tgt;
   const last = inc.months.slice().sort().pop();
-  if(t.ngo) V4.ngoMonth[t.id] = last; else if(CUR_PAGE==="myokr"){ V4.myPerson = t.id; V4.myMonth = last; V4.myView = "kr"; }
+  if(t.ngo){ V4.ngoMonth[t.id] = last; MBO_MONTH[t.id] = last; } else if(CUR_PAGE==="myokr"){ V4.myPerson = t.id; V4.myMonth = last; V4.myView = "kr"; }
   TM_PENDING = null; V7_NGO_UP = null;
   const ok = await saveDB();
   render();
@@ -7102,7 +7112,7 @@ function v16Set(id){
    screen (and every 15 minutes) it reads that tiny file. If a newer version is
    out, Pulse reloads itself, but only when you are not typing and no window is
    open; otherwise it shows "New version ready · Update". */
-const V34_VER = "V77.43";
+const V34_VER = "V77.44";
 const V34 = { t:0 };
 function v34Newer(a, b){
   const p = s => String(s).replace(/^V/, "").split(".").map(Number);
@@ -8287,7 +8297,7 @@ function pageV4More(){
     <button class="v-btn sm" onclick="doLogout()">${vi("logout","sm")} Sign out</button>
   </div>
   ${v33Me(perm)}
-  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.43</div>`;
+  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.44</div>`;
 }
 
 /* V75: the entrance animation plays when a page opens, not on every
@@ -10059,30 +10069,12 @@ function deleteMboMonth(ngoId, month){
     }, "Delete all", true);
 }
 
+/* V77.44: opens the Add OKRs window. The old one added every row again each
+   time, so the same sheet uploaded twice gave duplicates. */
 function openMboUpload(ngoId){
   if(blockIfCantEditNgo(ngoId)) return;
-  const body = `
-    <div style="font-size:12.5px;color:var(--ink-3);line-height:1.6;margin-bottom:14px">
-      Upload this NGO's monthly outcomes sheet. Each row becomes one key result,
-      grouped under its objective. The file is read in your browser — nothing is sent anywhere.
-    </div>
-    <div class="field">
-      <label>Reporting month for these outcomes</label>
-      <select id="mbUpMonth">
-        ${FY_MONTHS.map(m=>`<option value="${m}" ${m===CUR_MONTH?'selected':''}>${monthLong(m)}</option>`).join("")}
-      </select>
-      <div class="hint">Used for any row that doesn't carry its own month.</div>
-    </div>
-    <div class="field">
-      <label>Outcomes file (.xlsx, .xls or .csv)</label>
-      <input type="file" id="mbFile" accept=".xlsx,.xls,.csv">
-      <div class="hint">Recognised columns (any order): Objective No., Objective, Key Result, Timeline, Status, Comment, Reference, Month, Type.</div>
-    </div>
-    <div id="mbUpPreview"></div>`;
-  const foot = `
-    <button class="btn ghost" onclick="closeModal()">Cancel</button>
-    <button class="btn accent" onclick="importMboFile('${jsArg(ngoId)}')">Import outcomes</button>`;
-  showModal(modalShell("MBO", "Upload Monthly Outcomes", body, foot));
+  V14.how = "file";
+  v14AddOkr("ngo:"+ngoId);
 }
 
 /* read a cell value flexibly under several possible header names */
@@ -10092,55 +10084,6 @@ function pickCol(row, names){
     for(const n of names){ if(norm===n||norm.includes(n)) return row[k]; }
   }
   return "";
-}
-async function importMboFile(ngoId){
-  const inp = el("mbFile");
-  if(!inp || !inp.files || !inp.files[0]){ toast("Choose a file first"); return; }
-  if(typeof XLSX==="undefined"){ toast("Spreadsheet reader didn't load — check your connection"); return; }
-  const defMonth = el("mbUpMonth").value;
-  try{
-    const buf = await inp.files[0].arrayBuffer();
-    const wb = XLSX.read(buf,{type:"array"});
-    const ws = wb.Sheets[wb.SheetNames[0]];
-    const rows = XLSX.utils.sheet_to_json(ws,{defval:""});
-    if(!rows.length){ toast("No rows found in that file"); return; }
-    let added = 0;
-    rows.forEach(r=>{
-      const objective = String(pickCol(r,["objective","goal"])).trim();
-      const kr = String(pickCol(r,["keyresult","kr","activity","result"])).trim();
-      if(!objective && !kr) return;
-      let status = String(pickCol(r,["status"])).trim();
-      const sl = status.toLowerCase();
-      status = sl.startsWith("done")||sl.startsWith("complete")?"Done"
-             : sl.startsWith("not")?"Not Done":"Pending";
-      let month = String(pickCol(r,["month"])).trim();
-      if(!/^\d{4}-\d{2}$/.test(month)) month = defMonth;
-      const rec = {
-        id: genId("mbo"), ngoId, month,
-        objNum: parseInt(pickCol(r,["objectiveno","objno","objnum","no"]))||1,
-        objective: objective||"(untitled objective)",
-        kr: kr||"(untitled key result)",
-        timeline: String(pickCol(r,["timeline","targetdate","duedate"])).trim(),
-        status,
-        comment: String(pickCol(r,["comment","remark","note"])).trim(),
-        ref: String(pickCol(r,["reference","ref","link"])).trim(),
-        isOther: String(pickCol(r,["type"])).toLowerCase().includes("other")
-      };
-      stampEdit(rec);
-      if(!DB.mbo) DB.mbo=[];
-      DB.mbo.push(rec);
-      added++;
-    });
-    if(!added){ toast("Couldn't find Objective / Key Result columns"); return; }
-    MBO_MONTH[ngoId] = defMonth;
-    await saveDB();
-    closeModal();
-    render();
-    toast(added+" key result"+(added>1?"s":"")+" imported");
-  }catch(e){
-    console.error(e);
-    toast("Couldn't read that file — is it a valid spreadsheet?");
-  }
 }
 /* =====================================================================
    PAGE · TEAM MBO

@@ -1,5 +1,11 @@
 # Changelog
 
+## V77.44 — 2026-12-24
+
+- Fixed: Upload Excel on an NGO's OKR / MBO tab added every row again each time, so the same sheet uploaded twice gave duplicates. It now opens the Add OKRs window: new, changed and same rows are shown first, and nothing is removed unless you tick the box.
+- Fixed: in Add OKRs, an NGO file or pasted rows with a Month column (2026-12) put every row in the month picked in the window. Each row now goes to its own month, a Type column saying Other is kept, and Excel dates in such sheets are read as dates. Linked sheets work as before.
+- No data or rules changes.
+
 ## V77.43 — 2026-12-24
 
 - Fixed: Upload MBO (Team MBO page) deleted everything saved for the month before adding the sheet, so status, comments and rows that were only in Pulse were lost. It now opens the same window as Add OKRs: it shows what is new, changed and the same, keeps items ticked Done, and removes a row only if you tick the box.

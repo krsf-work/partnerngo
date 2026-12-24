@@ -81,7 +81,7 @@ const NOT_NGO_SCOPED = new Set([
   'saveApl','deleteApl','savePm','importBackup',  // Admin, PM only
   'saveRefFile','deleteRefFile',                  // shared reference library
   'dismissFlagged',
-  'saveMbo','deleteMbo','deleteMboMonth','importMboFile','updateKrStatus'
+  'saveMbo','deleteMbo','deleteMboMonth','updateKrStatus'
 ]);
 
 const writers = ALL.filter(f => /\bsaveDB\s*\(/.test(f.body) && f.name !== 'saveDB');
