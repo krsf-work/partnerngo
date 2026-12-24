@@ -18,7 +18,7 @@ const F = loadFns(
   ['TM_MONTHS','TM_COLS','tmSheetKind','tmReadHeading','tmIsHeaderRow','tmFindBlocks',
    'tmColMap','tmMonthIndex','tmParseDate','tmWeekOfMonth','TM_ORDINALS','tmSerialToIso','tmIsoOf','tmRepairDate','tmHasHeaderNear','tmHeaderMonth','tmSheetYear','tmFindInlineMonthBlocks','TM_HEADING_MAX_CHARS',
    'tmNormStatus','tmRowCells','tmNonEmpty','tmCell','tmRawCell','tmPad',
-   'tmReadSheets','tmReplaceMonths'],
+   'tmReadSheets'],
   { genId: p => `${p}_${++n}` });
 
 /* ---- the exact shape that broke ---- */

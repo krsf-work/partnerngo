@@ -7,8 +7,7 @@ const { loadFns } = require('./harness');
 const DATE_FNS = ['TM_MONTHS','tmIsoOf','tmSerialToIso','tmWeekOfMonth','tmParseDate'];
 const V4_FNS = ['V4_KIND','v4DaysTo','v4MonthEnd','v4PrevMonth','v4KrDue','v4Bucket','v4DueLabel','v4Count',
   'v4IsTeam','v4MyNgos','v4Deadlines','v4AllOpen','v25Now','v4SetMy','v4SetKr','v4ToggleTask','v4SaveAction',
-  'PORTFOLIO_WIDE_ROLES','teamOf','effectiveNgoIds','myNgoIds','visibleNgos','canEditNgo','ngoById','monthLabel','MONTH_NAMES',
-  'tmReplaceMonths'];
+  'PORTFOLIO_WIDE_ROLES','teamOf','effectiveNgoIds','myNgoIds','visibleNgos','canEditNgo','ngoById','monthLabel','MONTH_NAMES'];
 const ids = rows => Array.from(rows, r => r.id);
 
 function world(me){
@@ -133,16 +132,5 @@ function world(me){
     assert.strictEqual(w.saves(), 0, 'an NGO login cannot write team OKRs');
   }
 
-  /* ---- a Team MBO re-import keeps action items added in the app ---- */
-  {
-    const { F } = world({ id:'u1', role:'Programme' });
-    const existing = [
-      { id:'a', ownerId:'u1', month:'2026-11' },
-      { id:'b', ownerId:'u1', month:'2026-11', source:'app' },
-      { id:'c', ownerId:'u2', month:'2026-11' }
-    ];
-    const out = F.tmReplaceMonths(existing, 'u1', ['2026-11'], [{ id:'new', ownerId:'u1', month:'2026-11' }]);
-    assert.deepStrictEqual(ids(out), ['b','c','new']);
-  }
   console.log('v74-home: all assertions passed');
 })().catch(e => { console.error(e); process.exit(1); });

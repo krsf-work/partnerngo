@@ -5263,33 +5263,9 @@ async function v7QuickActSave(){
   toast("Action item added for " + (n ? n.short : "the NGO"));
 }
 
-/* upload an NGO's OKR sheet: same reader as the leads' MBO sheets, with a
-   simple one-header-row reader as fallback; preview first, nothing saved
-   until Import; replaces that NGO's key results for the month(s) read */
+/* read an NGO's OKR sheet for the Add OKRs window: same reader as the leads'
+   MBO sheets, with a simple one-header-row reader as fallback */
 let V7_NGO_UP = null;
-function v7NgoUpload(ngoId){
-  if(blockIfCantEditNgo(ngoId)) return;
-  const n = ngoById(ngoId);
-  V7_NGO_UP = null; V14.wb = null;
-  const body = `
-    <div style="font-size:12.5px;color:var(--ink-3);line-height:1.6;margin-bottom:14px">
-      Upload ${esc(n ? n.short : "this NGO")}'s monthly OKR / MBO sheet. The file is read in your browser,
-      and nothing is saved until you've checked the preview and pressed Import.
-    </div>
-    <div class="field">
-      <label>OKR / MBO file (.xlsx, .xls or .csv)</label>
-      <input type="file" id="v7NgoFile" accept=".xlsx,.xls,.csv" onchange="v7NgoRead('${jsArg(ngoId)}')">
-    </div>
-    <div class="field">
-      <label>Month, if the sheet doesn't say</label>
-      <select id="v7NgoMonth" onchange="v7NgoRead('${jsArg(ngoId)}')">${FY_MONTHS.map(m=>`<option value="${m}" ${m===TODAY_MONTH?"selected":""}>${monthLong(m)}</option>`).join("")}</select>
-    </div>
-    <div id="v7NgoPrev"></div>`;
-  const foot = `
-    <button class="btn ghost" onclick="closeModal()">Cancel</button>
-    <button class="btn accent" id="v7NgoBtn" disabled onclick="v7NgoImport('${jsArg(ngoId)}')">Import</button>`;
-  showModal(modalShell("OKRs", "Upload " + (n ? n.short : "NGO") + " OKRs", body, foot), true);
-}
 function v7MboStatus(s){ return s==="Done" ? "Done" : s==="Not Done" ? "Not Done" : "Pending"; }
 async function v7NgoRead(ngoId){
   const inp = el("v7NgoFile"), out = el("v7NgoPrev"), btn = el("v7NgoBtn");
@@ -5330,34 +5306,18 @@ async function v7NgoRead(ngoId){
       return;
     }
     const months = [...new Set(recs.map(r=>r.month))].sort();
-    const existing = (DB.mbo||[]).filter(r=>r && r.ngoId===ngoId && months.indexOf(r.month)>=0).length;
     V7_NGO_UP = { ngoId, months, recs }; V14.acts = skippedActs;
     const byM = {}; recs.forEach(r=>{ (byM[r.month] = byM[r.month] || []).push(r); });
     out.innerHTML = `<div class="tm-pv-sum">Read <b>${recs.length} key result${recs.length===1?"":"s"}</b> for <b>${months.map(monthLong).join(", ")}</b>.</div>`
       + Object.keys(byM).sort().reverse().map(m=>`<div class="tm-pv-m">${monthLong(m)} — ${byM[m].length}</div>`
           + byM[m].slice(0,5).map(r=>`<div class="tm-pv-r">${esc(r.kr)}</div>`).join("")
           + (byM[m].length>5 ? `<div class="tm-pv-more">+ ${byM[m].length-5} more</div>` : "")).join("")
-      + (skippedActs ? `<div class="tm-pv-note">${skippedActs} action item${skippedActs===1?" was":"s were"} in the file and not imported. Add NGO action items with + on Home.</div>` : "")
-      + `<div class="tm-pv-note">${existing ? "Importing replaces the "+existing+" key result"+(existing===1?"":"s")+" already saved for "+(months.length===1?"that month":"those months")+"." : "Nothing is saved for that month yet."} Other months are left alone.</div>`;
+      + (skippedActs ? `<div class="tm-pv-note">${skippedActs} action item${skippedActs===1?" was":"s were"} in the file and not imported. Add NGO action items with + on Home.</div>` : "");
     if(btn) btn.disabled = false;
   }catch(e){
     console.error(e);
     out.innerHTML = `<div class="tm-pv-empty">Couldn't read that file. Is it a valid spreadsheet?</div>`;
   }
-}
-async function v7NgoImport(ngoId){
-  const up = V7_NGO_UP;
-  if(!up || up.ngoId!==ngoId || !up.recs.length){ toast("Nothing to import"); return; }
-  if(blockIfCantEditNgo(ngoId)) return;
-  const fresh = up.recs.map(r=>stampEdit(Object.assign({ id: genId("mbo"), ngoId, isOther:false }, r)));
-  DB.mbo = (DB.mbo||[]).filter(r=>!(r && r.ngoId===ngoId && up.months.indexOf(r.month)>=0)).concat(fresh);
-  V7_NGO_UP = null;
-  V4.ngoMonth[ngoId] = up.months[up.months.length-1];
-  await saveDB();
-  closeModal();
-  render();
-  const n = ngoById(ngoId);
-  toast(fresh.length + " key result" + (fresh.length===1?"":"s") + " imported for " + (n ? n.short : "the NGO"));
 }
 /* ===== V77.14: passwords and easy OKR adding ===== */
 const V14 = { wb:null, tgt:"", how:"paste", busy:false };
@@ -7142,7 +7102,7 @@ function v16Set(id){
    screen (and every 15 minutes) it reads that tiny file. If a newer version is
    out, Pulse reloads itself, but only when you are not typing and no window is
    open; otherwise it shows "New version ready · Update". */
-const V34_VER = "V77.42";
+const V34_VER = "V77.43";
 const V34 = { t:0 };
 function v34Newer(a, b){
   const p = s => String(s).replace(/^V/, "").split(".").map(Number);
@@ -8327,7 +8287,7 @@ function pageV4More(){
     <button class="v-btn sm" onclick="doLogout()">${vi("logout","sm")} Sign out</button>
   </div>
   ${v33Me(perm)}
-  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.42</div>`;
+  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.43</div>`;
 }
 
 /* V75: the entrance animation plays when a page opens, not on every
@@ -10369,20 +10329,9 @@ function tmOpenRow(id){
    --------------------------------------------------------------------- */
 let TM_PENDING = null;
 
-const TM_FLAG_LABELS = {
-  repaired:     "Deadline corrected",
-  baddate:      "Deadline unreadable",
-  wildyear:     "Year looks wrong",
-  noyear:       "Could not tell which year",
-  skippedsheet: "Sheet skipped"
-};
-
+/* shown when a sheet has no rows Pulse can read */
 function tmPreviewHtml(res){
-  const krs  = res.rows.filter(r=>r.type==="kr").length;
-  const acts = res.rows.filter(r=>r.type==="action").length;
-
-  if(!res.rows.length){
-    /* Say what was actually looked at. A bare "couldn't read it" leaves the
+  /* Say what was actually looked at. A bare "couldn't read it" leaves the
        user with nothing to act on, and every lead's file differs slightly. */
     const seen = res.seen || [];
     const sheetLines = seen.length ? `
@@ -10401,114 +10350,15 @@ function tmPreviewHtml(res){
       </div>${sheetLines}
       <div class="tm-pv-note">If this file looks right to you, send it over — it is
         probably a layout variation the reader hasn't met yet.</div>`;
-  }
-
-  const plural = (n, one) => n + " " + one + (n===1?"":"s");
-  const summary = `<div class="tm-pv-sum">
-      Read <b>${plural(krs,"key result")}</b> and <b>${plural(acts,"action item")}</b>
-      across <b>${plural(res.months.length,"month")}</b> for <b>${esc(res.ownerName)}</b>.
-    </div>`;
-
-  const byMonth = {};
-  res.rows.forEach(r=>{ (byMonth[r.month] = byMonth[r.month] || []).push(r); });
-  const table = Object.keys(byMonth).sort().reverse().map(m=>`
-      <div class="tm-pv-m">${monthLong(m)} — ${byMonth[m].length}</div>
-      ${byMonth[m].slice(0,5).map(r=>`<div class="tm-pv-r">${esc(r.title)}</div>`).join("")}
-      ${byMonth[m].length>5?`<div class="tm-pv-more">+ ${byMonth[m].length-5} more</div>`:""}
-    `).join("");
-
-  const flags = res.flags.length ? `
-      <div class="tm-pv-flags">
-        <div class="tm-pv-fh">⚠ ${res.flags.length} thing${res.flags.length===1?"":"s"} that needs a look</div>
-        ${res.flags.map(f=>`<div class="tm-pv-f">
-            <b>${esc(TM_FLAG_LABELS[f.kind]||f.kind)}</b> —
-            ${esc(f.title)}${f.month?" ("+esc(f.month)+")":""}: ${esc(f.detail)}
-          </div>`).join("")}
-      </div>` : "";
-
-  const replacing = `<div class="tm-pv-note">
-      Importing replaces ${esc(res.ownerName)}'s existing rows for
-      ${res.months.length===1?"that month":"those months"}. Other months and other
-      people are left alone.
-    </div>`;
-
-  return summary + table + flags + replacing;
 }
 
-function tmOpenUpload(preId){
-  if(!v7CanUploadOwn()){ toast("Only the programme manager and partnership leads can upload OKRs"); return; }
-  /* V77.5: a lead uploads only their own; the PM can pick anyone */
-  const leads = ME.role==="PM" ? [ME].concat(tmLeads().filter(u=>u.id!==ME.id)) : [ME];
-  if(!leads.length){ toast("No partnership leads set up yet — add them in Admin first"); return; }
-  TM_PENDING = null;
-  const body = `
-    <div style="font-size:12.5px;color:var(--ink-3);line-height:1.6;margin-bottom:14px">
-      Upload a monthly MBO / OKR spreadsheet. Every month block in the file is read, including
-      the Action Items sheet. The file is read in your browser — nothing is sent anywhere,
-      and nothing is saved until you've checked the preview.
-    </div>
-    <div class="field">
-      <label>Whose OKRs are these?</label>
-      <select id="tmOwner" onchange="tmReadFile()">
-        ${leads.map(u=>`<option value="${esc(u.id)}" ${u.id===preId?"selected":""}>${u.id===ME.id?"Me ("+esc(u.name)+")":esc(u.name)}</option>`).join("")}
-      </select>
-      <div class="hint">The file itself isn't a reliable guide — some name the lead, some don't.</div>
-    </div>
-    <div class="field">
-      <label>OKR / MBO file (.xlsx, .xls or .csv)</label>
-      <input type="file" id="tmFile" accept=".xlsx,.xls,.csv" onchange="tmReadFile()">
-    </div>
-    <div id="tmPreview"></div>`;
-  const foot = `
-    <button class="btn ghost" onclick="closeModal()">Cancel</button>
-    <button class="btn accent" id="tmImportBtn" disabled onclick="tmConfirmImport()">Import</button>`;
-  showModal(modalShell("OKRs", "Upload an OKR sheet", body, foot), true);
-}
-
-async function tmReadFile(){
-  const inp = el("tmFile"), out = el("tmPreview"), btn = el("tmImportBtn");
-  if(btn) btn.disabled = true;
-  TM_PENDING = null;
-  if(!inp || !inp.files || !inp.files[0]){ if(out) out.innerHTML = ""; return; }
-  if(typeof XLSX === "undefined"){
-    out.innerHTML = `<div class="tm-pv-empty">The spreadsheet reader didn't load — check your connection and reopen this window.</div>`;
-    return;
-  }
-  const ownerId = el("tmOwner").value;
-  out.innerHTML = `<div class="tm-pv-sum">Reading…</div>`;
-  try{
-    const buf = await inp.files[0].arrayBuffer();
-    const wb  = XLSX.read(buf, { type:"array" });
-    /* header:1 gives raw row arrays, which is what the block reader needs —
-       sheet_to_json's default object mode assumes ONE header row per sheet,
-       and these files carry one per month. */
-    const sheets = wb.SheetNames.map(name=>({
-      name: name,
-      cells: XLSX.utils.sheet_to_json(wb.Sheets[name], { header:1, defval:"", blankrows:true })
-    }));
-    const res = tmReadSheets(sheets, ownerId, genId("imp"), TODAY_ISO);
-    res.ownerName = tmOwnerName(ownerId);
-    res.ownerId   = ownerId;
-    TM_PENDING = res;
-    out.innerHTML = tmPreviewHtml(res);
-    if(btn) btn.disabled = !res.rows.length;
-  }catch(e){
-    console.error(e);
-    out.innerHTML = `<div class="tm-pv-empty">Couldn't read that file — is it a valid spreadsheet?</div>`;
-  }
-}
-
-async function tmConfirmImport(){
-  if(!TM_PENDING || !TM_PENDING.rows.length){ toast("Nothing to import"); return; }
-  const res = TM_PENDING;
-  if(ME.role!=="PM" && res.ownerId!==ME.id){ toast("You can only upload your own OKRs"); return; }
-  DB.teamMbo = tmReplaceMonths(DB.teamMbo||[], res.ownerId, res.months, res.rows);
-  TM_PENDING = null;
-  if(CUR_PAGE==="myokr"){ V4.myPerson = res.ownerId; V4.myMonth = res.months.slice().sort().pop(); V4.myView = "kr"; }
-  await saveDB();
-  closeModal();
-  render();
-  toast(res.rows.length + " row" + (res.rows.length===1?"":"s") + " imported for " + res.ownerName);
+/* V77.43: Upload MBO opens the same window as Add OKRs. It matches the sheet
+   to what is saved, shows new / changed / same first, and removes nothing
+   unless the box is ticked. The old window deleted the whole month first. */
+function tmOpenUpload(){
+  const p = TM_FILTER.person;
+  V14.how = "file";
+  v14AddOkr(p ? "me:"+p : "");
 }
 
 /* =====================================================================
@@ -12139,18 +11989,6 @@ function tmReadSheets(sheets, ownerId, batchId, todayIso){
   });
 
   return { rows: rows, months: Object.keys(monthSet).sort(), flags: flags, seen: seen };
-}
-
-/* Their file holds every month, so the same file gets uploaded repeatedly.
-   Drop this owner's rows for the months the file covers, then add the new
-   ones — otherwise the list doubles on every upload. */
-function tmReplaceMonths(existing, ownerId, months, incoming){
-  const drop = {};
-  (months||[]).forEach(m=>{ drop[m] = true; });
-  /* V74: an action item added in the app is not in the sheet — keep it */
-  const kept = (existing || []).filter(r =>
-    !(r && r.ownerId === ownerId && drop[r.month] && r.source !== "app"));
-  return kept.concat(incoming || []);
 }
 
 /* =====================================================================

@@ -10,7 +10,7 @@ const F = loadFns(
   ['TM_MONTHS','TM_COLS','tmSheetKind','tmReadHeading','tmHasHeaderNear','tmHeaderMonth','tmSheetYear','tmFindInlineMonthBlocks','TM_HEADING_MAX_CHARS','tmIsHeaderRow','tmFindBlocks',
    'tmColMap','tmMonthIndex','tmParseDate','tmWeekOfMonth','TM_ORDINALS','tmSerialToIso','tmIsoOf','tmRepairDate',
    'tmNormStatus','tmRowCells','tmNonEmpty','tmCell','tmRawCell','tmPad',
-   'tmReadSheets','tmReplaceMonths'],
+   'tmReadSheets'],
   { genId: p => `${p}_${++n}` }
 );
 

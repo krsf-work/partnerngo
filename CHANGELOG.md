@@ -1,5 +1,11 @@
 # Changelog
 
+## V77.43 — 2026-12-24
+
+- Fixed: Upload MBO (Team MBO page) deleted everything saved for the month before adding the sheet, so status, comments and rows that were only in Pulse were lost. It now opens the same window as Add OKRs: it shows what is new, changed and the same, keeps items ticked Done, and removes a row only if you tick the box.
+- Removed: the old upload code that replaced a whole month.
+- No data or rules changes.
+
 ## V77.42 — 2026-12-11
 
 - Changed: the diary can be filled for any past day, not only yesterday. On the Diary page, tap the date to pick a day (or use the arrows); every past day shows the slot editor. The Diary pop-up always has a link: "Fill yesterday" when yesterday has gaps, otherwise "Past days".

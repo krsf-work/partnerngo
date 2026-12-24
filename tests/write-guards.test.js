@@ -81,7 +81,6 @@ const NOT_NGO_SCOPED = new Set([
   'saveApl','deleteApl','savePm','importBackup',  // Admin, PM only
   'saveRefFile','deleteRefFile',                  // shared reference library
   'dismissFlagged',
-  'tmConfirmImport',     // Team MBO upload, PM only
   'saveMbo','deleteMbo','deleteMboMonth','importMboFile','updateKrStatus'
 ]);
 

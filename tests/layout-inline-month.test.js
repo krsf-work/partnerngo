@@ -17,7 +17,7 @@ const F = loadFns(
    'TM_HEADING_MAX_CHARS','tmIsHeaderRow','tmFindBlocks','tmColMap','tmMonthIndex',
    'tmParseDate','tmWeekOfMonth','TM_ORDINALS','tmSerialToIso','tmIsoOf','tmRepairDate','tmNormStatus',
    'tmRowCells','tmNonEmpty','tmCell','tmRawCell','tmPad','tmSheetYear',
-   'tmReadSheets','tmReplaceMonths'],
+   'tmReadSheets'],
   { genId: p => `${p}_${++n}` });
 
 /* ---- A. the month is in the column header ---- */

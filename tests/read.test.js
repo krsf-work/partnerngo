@@ -3,7 +3,7 @@ const { loadFns } = require('./harness');
 
 let n = 0;
 const F = loadFns(
-  ['TM_MONTHS','TM_COLS','tmReadSheets','tmReplaceMonths','tmSheetKind','tmFindBlocks',
+  ['TM_MONTHS','TM_COLS','tmReadSheets','tmSheetKind','tmFindBlocks',
    'tmColMap','tmMonthIndex','tmReadHeading','tmHasHeaderNear','tmHeaderMonth','tmSheetYear','tmFindInlineMonthBlocks','TM_HEADING_MAX_CHARS','tmIsHeaderRow','tmParseDate','tmRepairDate','tmNormStatus',
    'tmSerialToIso','tmIsoOf','tmRowCells','tmNonEmpty','tmCell','tmRawCell','tmPad'],
   { genId: p => `${p}_${++n}` }
@@ -143,22 +143,5 @@ const noYear = F.tmReadSheets([{
 }], 'u1', 'imp_3', '2026-08-18');
 assert.strictEqual(noYear.rows.length, 0, 'an unresolvable block imports nothing');
 assert.ok(noYear.flags.some(f => f.kind === 'noyear'), 'and says so');
-
-/* ---- re-upload replaces only the months in the file ---- */
-const existing = [
-  { id:'old1', ownerId:'u1', month:'2026-08', title:'stale August row' },
-  { id:'old2', ownerId:'u1', month:'2026-07', title:'July row, not in the file' },
-  { id:'old3', ownerId:'u2', month:'2026-08', title:'someone else August' }
-];
-const merged = F.tmReplaceMonths(existing, 'u1', ['2026-08'],
-  [{ id:'new1', ownerId:'u1', month:'2026-08', title:'fresh' }]);
-assert.deepStrictEqual(Array.from(merged, r => r.id).sort(), ['new1','old2','old3'],
-  'u1 August replaced; u1 July untouched; u2 August untouched');
-
-/* Uploading the same file twice must not double the list. */
-const once  = F.tmReplaceMonths([], 'u1', out.months, out.rows);
-const twice = F.tmReplaceMonths(once, 'u1', out.months, out.rows);
-assert.strictEqual(twice.length, once.length,
-  're-uploading the same file leaves the count unchanged');
 
 console.log('read: all assertions passed');
