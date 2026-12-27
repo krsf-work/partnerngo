@@ -1,0 +1,33 @@
+name: Live check
+
+# Once a day, and after each release: does Pulse open, is it the version on main,
+# and is a visitor without a login refused? It only reads. No password is used.
+on:
+  schedule:
+    - cron: "40 4 * * *" # 10:10 am India time
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Live check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: tests/browser
+      - run: npx playwright install --with-deps chromium
+        working-directory: tests/browser
+      - run: node tests/live-check.js origin/main
+        env:
+          LIVE_WAIT: "240"

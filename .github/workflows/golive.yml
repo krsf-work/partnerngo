@@ -1,0 +1,90 @@
+name: Test and publish
+
+# Every push is tested. Only main is published, and only when every test passed.
+# Needs Settings > Pages > Source = "GitHub Actions"; with "Deploy from a branch"
+# GitHub publishes main by itself, without waiting for the tests.
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: golive-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  quick:
+    name: Quick tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Actions are pinned to exact commits so a moved tag cannot change them.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: All tests on the app and the demo
+        run: |
+          bad=0
+          for page in index demo; do
+            export SAHKAR_APP="$PWD/$page.html"
+            for t in tests/*.test.js tests/syntax-check.js; do
+              if node "$t" > out.txt 2>&1; then echo "ok    $page $t"; else echo "FAIL  $page $t"; tail -15 out.txt; bad=1; fi
+            done
+          done
+          exit $bad
+
+  phone:
+    name: Phone tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the update tests start from earlier versions
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: tests/browser
+      - run: npx playwright install --with-deps chromium
+        working-directory: tests/browser
+      - run: node tests/browser/all.js
+
+  publish:
+    name: Publish
+    needs: [quick, phone]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: mkdir _site && git archive HEAD | tar x -C _site && rm -rf _site/.github
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: _site
+      - id: pages
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  live:
+    name: Look at the live site
+    needs: [quick, phone, publish]
+    # on a branch this compares the live site with main
+    if: ${{ !cancelled() && needs.phone.result == 'success' && needs.quick.result == 'success' && needs.publish.result != 'failure' && github.event_name != 'pull_request' }}
+    uses: ./.github/workflows/live-check.yml
