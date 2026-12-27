@@ -15,7 +15,7 @@ function device(server, store, o = {}) {
   const ls = { getItem: k => k in store ? store[k] : null, setItem: (k, v) => { store[k] = v; }, removeItem: k => { delete store[k]; } };
   const fb = { ready: true, auth: { currentUser: { uid: o.me || 'a' } }, db: { ref: () => ({ update: async () => {}, transaction: f => { if (o.hang) return new Promise(() => {}); if (o.fail) return Promise.reject(Error('x')); const r = f(fire(C(server.logs))); server.logs = C(r); return Promise.resolve({ committed: true, snapshot: { val: () => fire(C(server.logs)) } }); } }) } };
   const api = new Function('toArr', 'localStorage', 'fb', 'TODAY_ISO', 'msgs', 'st', 'o', 'window', `
-   const location={reload(){st.reload++}},navigator={},setTimeout2=globalThis.setTimeout; let CLOUD_OK=!o.offline,SAVE_OK=true,_applyingRemote=false,typed='';
+   const document={getElementById:()=>null,createElement:()=>({setAttribute(){}}),body:{appendChild(){}}},location={reload(){st.reload++}},navigator={},setTimeout2=globalThis.setTimeout; let CLOUD_OK=!o.offline,SAVE_OK=true,_applyingRemote=false,typed='';
    const DB_PARTS=['dailyLogs'],NGO_SPLIT_PARTS=[],V13={},ME={id:o.me||'a',name:'A',role:'APL'}; let _lastSynced={},DB={},_lastRows={};
    const setTimeout=(f,ms)=>{ if(ms>5000) return setTimeout2(f,20); return setTimeout2(f,ms>1000?5:ms); };
    const skeletonData=()=>({dailyLogs:[]}),cacheSave=()=>{},render=()=>{},toast=m=>msgs.push(m),el=()=>({value:typed}),v12StopMic=()=>{},

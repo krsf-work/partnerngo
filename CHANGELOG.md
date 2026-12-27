@@ -1,5 +1,25 @@
 # Changelog
 
+## V77.45 — 2026-12-25
+
+- Fixed: NGO key results and action items changed with a weak or missing connection could go back to the old value when someone else changed something in the same moments. Changes made here now stay until they are saved, and the other person's change comes in as well.
+- Added: changes that are not saved online yet are kept on this phone, also when Pulse is closed or was opened without internet. At the next opening online they are saved by themselves, on top of what others have saved meanwhile. If someone else changed or removed the same item, or if it is not clear whether the change had arrived, Pulse shows both versions and asks: keep what is saved, or save mine. "Later" is possible; a line at the top reminds you.
+- The kept changes belong to the person who made them. Someone else who signs in on the same phone does not see or send them. They are removed once saved or when you drop them. Logins are never part of them. Diary hours keep their own "Put back" box.
+- Added: when a save takes longer than 5 seconds, a line at the top says "Not saved online yet. Your changes are kept on this phone." Pulse no longer reloads itself for a new version while something is still waiting to be saved.
+- Changed: a new version of Pulse also waits while a window is open or a field holds typed text, also with the keyboard closed, and while a partner's change is on its way. Pulse then shows "New version of Pulse is ready" instead of opening afresh.
+- Fixed: Accept on a flagged email. Once the debit note is saved, the email leaves the list and its file is queued to be moved to the NGO's folder, as the screen says.
+- Fixed: the Bills tile on Today shows the number of bills on this phone as soon as Pulse opens, not only after the Bills page was opened.
+- Fixed: Edit Debit Note saves only what you changed in the form. If someone else marked the note as paid while your form was open, it stays paid.
+- Fixed: an amount corrected in the email review stays corrected. With more than one scroll line it went back to the old amount at the next edit; a line "Review correction" now holds the difference.
+- Added: a changed debit note amount is written in the note's history (old and new amount).
+- Added: when two people log the same debit note number for one NGO in the same moment, Pulse says so.
+- Fixed: a yearly budget spread over 12 months adds up to exactly the amount typed (10,00,000 became 9,99,996).
+- Fixed: a budget sheet with fewer than 12 months asks before it replaces the plan, and names the missing months.
+- Changed: when an NGO already has a budget plan, Set Budget Plan starts with "Keep the existing monthly shape". It started with "Spread evenly", so opening and saving made every month the same. Saving without a change now leaves the plan as it is.
+- Fixed: the question "This exceeds the approved budget" no longer counts debit notes that are still waiting for an OK, the same as the budget figures on the other pages.
+- Fixed: an NGO whose budget has the old category name "Admin-Other" keeps that amount under Other after anyone saves a budget. It disappeared until Pulse was opened again.
+- No data or rules changes.
+
 ## V77.44 — 2026-12-24
 
 - Fixed: Upload Excel on an NGO's OKR / MBO tab added every row again each time, so the same sheet uploaded twice gave duplicates. It now opens the Add OKRs window: new, changed and same rows are shown first, and nothing is removed unless you tick the box.

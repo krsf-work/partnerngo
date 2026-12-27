@@ -56,4 +56,12 @@ const mix = [{ id:'w', w:1600, h:1000 }, { id:'t', w:700, h:1900 }, { id:'m', w:
 assert.deepStrictEqual(F.v32Arrange(mix, 'date').map(x => x.id), ['w', 't', 'm']);
 assert.deepStrictEqual(F.v32Arrange(mix, 'fit').map(x => x.id), ['t', 'm', 'w']);
 assert.deepStrictEqual(mix.map(x => x.id), ['w', 't', 'm'], 'the list itself is not changed');
-console.log('v77-bills ok');
+/* V77.45: Today counts the bills on this phone without the Bills page being opened */
+(async () => {
+  const { loadFns } = require('./harness'), V31 = { list:null, uid:null }; let draws = 0, reads = 0, html = '';
+  const T = loadFns(['v33BillTile','v31Load','v31Sort'], { V31, ME:{ id:'l1' }, CUR_PAGE:'home', v31Can:()=>true, vi:()=>'', v31Tx:async()=>{ reads++; return [{ id:'a', uid:'l1' },{ id:'b', uid:'l1', printed:true },{ id:'c', uid:'l2' }]; },
+    render(){ draws++; html = T.v33BillTile(); } });
+  assert.ok(/<b>0<\/b>/.test(T.v33BillTile())); await new Promise(ok=>setTimeout(ok, 5));
+  assert.ok(/<b>1<\/b><small>Bills to print/.test(html)); assert.deepStrictEqual([draws, reads], [1, 1], 'read once, drawn once');
+  console.log('v77-bills ok');
+})().catch(e=>{ console.error(e); process.exit(1); });

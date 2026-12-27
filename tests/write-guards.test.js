@@ -77,6 +77,7 @@ const NOT_NGO_SCOPED = new Set([
   'dailyHomeSaveToday',  // same
   'v12Save',             // V77.12 diary: the signed-in user's own day (aplId = ME.id)
   'v28Send',             // V77.27: sends the signed-in user's own diary hours (v12Save, dailySaveDay, v28Back)
+  'v45Start','v45Choose', // V77.45: this person's own unsent changes; v45May asks canEditNgo again, see below
   'dailyAddComment',     // PM commenting on a roll-up
   'saveApl','deleteApl','savePm','importBackup',  // Admin, PM only
   'saveRefFile','deleteRefFile',                  // shared reference library
@@ -109,6 +110,10 @@ assert.deepStrictEqual(unguarded, [],
   assert.ok(NGO_GUARD.test(f.body),
     `${name} must check NGO ownership, not just the signed-in user's role`);
 });
+
+/* V77.45: a kept change is saved only if this person may still change that NGO. */
+assert.ok(NGO_GUARD.test(byName['v45May'].body) && /v45May\s*\(/.test(byName['v45Way'].body)
+  && /v45Way\s*\(/.test(byName['v45Start'].body) && /v45May\s*\(/.test(byName['v45Choose'].body), 'kept changes must go through v45May');
 
 /* canEditNgo must never be taught about the team. */
 const cen = byName['canEditNgo'];

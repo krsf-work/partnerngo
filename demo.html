@@ -1958,6 +1958,11 @@ button.v-obj-h{padding:16px;gap:14px}
 @media (prefers-reduced-motion:reduce){.v5-hero,.v-grp,.v5-bar i{animation:none}.v-item.leave{transition:none}}
 /* V77 overview */
 .v34-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:9000;display:flex;align-items:center;gap:12px;background:var(--v-n900,#171029);color:#fff;border-radius:99px;padding:8px 8px 8px 16px;font-size:13px;font-weight:600;box-shadow:0 10px 30px -10px rgba(0,0,0,.5);white-space:nowrap}
+.v45-wait{position:fixed;left:12px;right:12px;margin:0 auto;max-width:420px;top:calc(10px + env(safe-area-inset-top));z-index:9001;background:#8a4b00;color:#fff;border-radius:12px;padding:10px 14px;font-size:13px;font-weight:600;text-align:center;pointer-events:none;box-shadow:0 10px 30px -10px rgba(0,0,0,.5)}
+.v45-wait.tap{pointer-events:auto;cursor:pointer}
+.v45-it{border:1px solid var(--rule);border-radius:14px;padding:14px;margin-bottom:12px;font-size:13px;color:var(--ink)}.v45-it>b{display:block;font-size:14px;line-height:1.4}.v45-it p{margin:4px 0 10px;color:var(--ink-2)}
+.v45-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.v45-two>div{background:var(--v-n50);border-radius:10px;padding:10px;min-width:0;overflow-wrap:anywhere;line-height:1.5}.v45-two h4{margin:0 0 6px;font-size:12px;font-weight:700}.v45-two small{color:var(--ink-3)}
+.v45-acts{display:flex;gap:8px;margin-top:12px}.v45-acts .btn{flex:1;min-height:44px}.v45-acts .btn,.v45-b{justify-content:center}
 .v34-bar button{border:0;border-radius:99px;background:var(--v-primary);color:#fff;font:inherit;font-weight:700;padding:8px 14px;cursor:pointer}
 /* V77.36 layout */
 .v33-chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
@@ -3053,6 +3058,7 @@ function cacheKey(){
 function cacheSave(){
   const k = cacheKey(); if(!k || !DB) return;
   try{ localStorage.setItem(k, JSON.stringify(DB)); }catch(e){}
+  v45Keep();
 }
 function cacheLoad(){
   const k = cacheKey(); if(!k) return null;
@@ -3100,6 +3106,13 @@ function cloudLoadAll(){
   });
 }
 
+/* V77.45: rows changed here and not sent yet stay when someone else's change arrives */
+function v45Rows(mine, last, theirs){
+  const plain = r => JSON.parse(stableJson(r));
+  const out = mergePart(Object.keys(last || {}).map(id=>JSON.parse(last[id].json)), (mine || []).map(plain), theirs.map(plain));
+  return out===MERGE_CONFLICT ? theirs : out.sort(byOrd);
+}
+
 /* ---- live listeners: keep DB fresh as others make changes ---- */
 function cloudListen(){
   _unsub.forEach(fn=>{ try{fn();}catch(e){} });
@@ -3141,8 +3154,9 @@ function cloudListen(){
     const flat = ngoDataFlatten(snap.val());
     let changed = false;
     NGO_SPLIT_PARTS.forEach(p=>{
+      const rows = v45Rows(DB[p], _lastRows[p], flat[p]);
       _lastRows[p] = flat.rows[p];
-      if(stableJson(flat[p]) !== stableJson(DB[p] || [])){ DB[p] = flat[p]; changed = true; }
+      if(stableJson(rows) !== stableJson(DB[p] || [])){ DB[p] = rows; changed = true; }
     });
     if(!changed) return;
     cacheSave();
@@ -3302,12 +3316,13 @@ async function saveDB(){
   if(!DB) return false;
   cacheSave();
   if(_applyingRemote) return true;
-  if(!CLOUD_OK || !fb.ready){
-    if(SAVE_OK) toast("⚠ Offline — changes saved on this device only");
+  if(!CLOUD_OK || !fb.ready || _openedOff){
+    if(_openedOff) v45Show();
+    else if(SAVE_OK) toast(_kept ? "⚠ Not online. Your change is kept on this phone." : "⚠ Not online. Keep Pulse open until this is saved.");
     SAVE_OK = false;
     return false;
   }
-  if(ME && ME.role==="NGO") return ngoPortalSave();
+  if(ME && ME.role==="NGO") return v45Wait(ngoPortalSave());
   /* one save at a time; a save asked for meanwhile runs right after */
   if(_saveRun){ _saveAgain = true; return _saveRun; }
   _saveRun = (async ()=>{
@@ -3315,7 +3330,271 @@ async function saveDB(){
     do { _saveAgain = false; ok = await saveDBOnce(); } while(ok && _saveAgain);
     return ok;
   })();
-  try{ return await _saveRun; } finally { _saveRun = null; }
+  try{ return await v45Wait(_saveRun); } finally { _saveRun = null; }
+}
+/* opened without internet: nothing can be sent until Pulse is opened again online */
+let _openedOff = false;
+function v45Bar(text, tap){
+  let b = document.getElementById("v45Wait");
+  if(!text){ if(b) b.remove(); return; }
+  if(!b){ b = document.createElement("div"); b.id = "v45Wait"; b.setAttribute("role", "status"); document.body.appendChild(b); }
+  b.className = tap ? "v45-wait tap" : "v45-wait"; b.onclick = tap || null;
+  b.textContent = text;
+}
+/* ===== V77.45 changes that are not saved online yet =====
+   Every row this person changed is kept on this phone until the server has
+   confirmed it: the copy the change started from (b) and the copy now (m).
+   At the next opening online the change goes on top of what is saved then,
+   with the same merge as a normal save. If the row is not as it was, or it is
+   not clear whether the change arrived, both are shown and the person chooses.
+   Kept per account and never used for another one. The user list is left out.
+   The hours of the diary have their own box ("Put back"), see V77.27. */
+const V45_KEY = "pulse:unsent:";
+/* these follow from a change and are not a change of their own */
+const V45_SKIP = ["ord","sheet","history","editedBy","editedAt","doneBy","doneAt","dismissedBy","dismissedAt"];
+let _open = "", _live = [], _held = [], _shown = [];
+let _base = null;      // opened without internet: the last saved copy known here
+let _fly = null, _flying = 0;   // rows of ngoData on their way: the copy before the change
+let _out = null;                // the part of the tracker that is on its way
+let _online = false, _kept = true, _slow = false;
+function v45Plain(v){ return v==null ? null : JSON.parse(stableJson(v)); }
+function v45Map(v){
+  const m = new Map();
+  if(Array.isArray(v)) v.forEach(r=>{ if(r && r.id!=null) m.set(String(r.id), r); });
+  else if(isPlainObj(v)) Object.keys(v).forEach(k=>m.set(k, v[k]));
+  return m;
+}
+/* one part as id -> text; of a diary day only the comments */
+function v45Text(p, v){
+  const m = v45Map(v);
+  m.forEach((r, k)=>{
+    if(p==="dailyLogs") r = toArr(r.comments).length ? { id:r.id, aplId:r.aplId, date:r.date, comments:r.comments } : null;
+    if(r==null) m.delete(k); else m.set(k, stableJson(r));
+  });
+  return m;
+}
+/* what the server has confirmed, as id -> text */
+function v45Saved(p){
+  if(_base) return v45Text(p, _base[p]);
+  if(NGO_SPLIT_PARTS.indexOf(p)<0) return v45Text(p, JSON.parse(_lastSynced[p] || "null"));
+  const m = new Map(), f = (_fly && _fly[p]) || {};
+  if(ME.role==="NGO") Object.keys(_ngoRows[p]).forEach(k=>m.set(k, v45NgoText(_ngoRows[p][k])));
+  else Object.keys(_lastRows[p]).forEach(k=>m.set(k, _lastRows[p][k].json));
+  Object.keys(f).forEach(k=>{ if(f[k]) m.set(k, f[k]); else m.delete(k); });
+  return m;
+}
+function v45NgoText(r){ const o = Object.assign({}, r); delete o._path; return stableJson(o); }
+/* the database library shows a row as saved while it is still being sent */
+function v45Fly(p, k, text){ _fly = _fly || { mbo:{}, tasks:{} }; if(!(k in _fly[p])) _fly[p][k] = text; }
+function v45Landed(){ if(--_flying<=0){ _flying = 0; _fly = null; } }
+/* the fields that differ; ["*"] when one of the two is not there */
+function v45Keys(a, b){
+  if(!isPlainObj(a) || !isPlainObj(b)) return stableJson(a)===stableJson(b) ? [] : ["*"];
+  return Array.from(new Set(Object.keys(a).concat(Object.keys(b)))).filter(k=>V45_SKIP.indexOf(k)<0 && stableJson(a[k])!==stableJson(b[k]));
+}
+function v45Part(p){
+  if(p==="users" || !ME) return false;
+  if(NGO_SPLIT_PARTS.indexOf(p)>=0) return ME.role==="NGO" || canWriteNgoData();
+  return ME.role!=="NGO" && canWritePart(p);
+}
+function v45Ngo(e){ return (e.m || e.b || {}).ngoId || (/^(budgets|scorecards|ngos)$/.test(e.p) ? e.k : ""); }
+function v45Diff(){
+  if(DB_PARTS.some(p=>_lastSynced[p]==="__force__")) return [];   // a backup is being restored
+  const out = [], was = {}, at = Date.now();
+  /* on its way while connected: it may arrive although the answer never comes back */
+  const way = (p, k)=>_online && navigator.onLine!==false && (_out===p || !!(_fly && _fly[p] && k in _fly[p]));
+  _live.forEach(e=>{ was[e.p+"|"+e.k] = e; });
+  DB_PARTS.forEach(p=>{
+    if(!v45Part(p)) return;
+    if(!_base && NGO_SPLIT_PARTS.indexOf(p)<0 && (!_lastSynced[p] || JSON.stringify(DB[p])===_lastSynced[p])) return;
+    const a = v45Saved(p), n = v45Text(p, DB[p]);
+    new Set(Array.from(a.keys()).concat(Array.from(n.keys()))).forEach(k=>{
+      if(a.get(k)===n.get(k)) return;
+      const e = { p, k, b:JSON.parse(a.get(k) || "null"), m:JSON.parse(n.get(k) || "null") }, o = was[p+"|"+k];
+      if(!v45Keys(e.b, e.m).length) return;
+      e.s = (o && o.s) || way(p, k) ? 1 : 0;
+      e.at = o && stableJson(o.m)===stableJson(e.m) ? o.at : at;
+      e.g = (o && o.g) || canEditNgo(v45Ngo(e)) ? 1 : 0;
+      out.push(e);
+    });
+  });
+  return out;
+}
+function v45Keep(){
+  const u = fb.auth && fb.auth.currentUser;
+  if(!u || !ME || !DB || !_open || u.uid!==_authUid) return;
+  _live = v45Diff();
+  _kept = v45Store(V45_KEY+u.uid+":"+_open, _live.length || _held.length ? JSON.stringify({ live:_live, held:_held }) : null);
+}
+function v45Store(k, text){
+  for(let i=0; i<2; i++){
+    try{ if(text===null) localStorage.removeItem(k); else localStorage.setItem(k, text); return true; }
+    catch(e){ try{ localStorage.removeItem(cacheKey()); }catch(_){} }   // no space: the offline copy can be fetched again
+  }
+  return false;
+}
+/* what earlier openings of this account left on this phone */
+function v45Left(uid){
+  try{ return Object.keys(localStorage).filter(k=>k.indexOf(V45_KEY+uid+":")===0 && k!==V45_KEY+uid+":"+_open); }catch(e){ return []; }
+}
+function v45Forget(uid){ v45Left(uid).concat(V45_KEY+uid+":"+_open).forEach(k=>{ try{ localStorage.removeItem(k); }catch(e){} }); }
+function v45Now(e){ return v45Plain(v45Map(DB[e.p]).get(e.k)); }
+function v45News(e){   // comments on a diary day that are not there yet
+  const set = r=>new Set(toArr(r && r.comments).map(stableJson)), b = set(e.b), t = set(v45Now(e));
+  return toArr(e.m && e.m.comments).filter(c=>!b.has(stableJson(c)) && !t.has(stableJson(c)));
+}
+function v45Twin(e){   // a new debit note whose number someone else has logged meanwhile
+  const k = s=>String(s||"").trim().toLowerCase();
+  return e.p==="debits" && !e.b && e.m ? (DB.debits||[]).find(d=>d && d.id!==e.k && d.ngoId===e.m.ngoId && k(d.dnNo)===k(e.m.dnNo)) : null;
+}
+function v45May(e){
+  if(!v45Part(e.p)) return false;
+  if(ME.role==="NGO") return !!v45Now(e);
+  return !e.g || canEditNgo(v45Ngo(e));
+}
+/* "done": it is saved already. "send": nobody touched the row. "ask": the person decides. */
+function v45Way(e){
+  const t = v45Now(e);
+  if(e.p==="dailyLogs"){ if(!v45News(e).length) return "done"; }
+  else {
+    if(!v45Keys(e.m, t).length) return "done";
+    if(e.b && e.m && t && v45Keys(e.b, e.m).every(k=>k!=="*" && stableJson(e.m[k])===stableJson(t[k]))) return "done";
+    if(v45Keys(e.b, t).length || v45Twin(e)) return "ask";
+  }
+  return e.s || !v45May(e) ? "ask" : "send";
+}
+function v45Row(db, e, v){
+  const p = e.p, k = e.k;
+  if(isPlainObj(db[p])){ if(v==null) delete db[p][k]; else db[p][k] = v; return; }
+  const L = db[p] = db[p] || [], i = L.findIndex(r=>r && String(r.id)===k);
+  if(p==="dailyLogs"){ if(i>=0) L[i].comments = v ? v.comments : []; else if(v) L.push(Object.assign({ hours:{} }, v)); return; }
+  if(v==null){ if(i>=0) L.splice(i, 1); } else if(i>=0) L[i] = v; else L.push(v);
+}
+/* put one change on top of the row as it is now */
+function v45Put(e){
+  const p = e.p, t = v45Now(e); let v = e.m;
+  if(p==="dailyLogs") v = Object.assign({}, e.m, { comments:toArr(t && t.comments).concat(v45News(e)) });
+  else if(v && t){
+    v = p==="scorecards" ? mergePart(e.b || {}, v, t) : mergeRec(e.b || {}, v, t);
+    if(e.m.history){ const has = new Set(toArr(t.history).concat(toArr(e.b && e.b.history)).map(stableJson));
+      v.history = toArr(t.history).concat(toArr(e.m.history).filter(h=>!has.has(stableJson(h)))); }
+  }
+  v45Row(DB, e, v45Plain(v));
+  DB[p] = normalizePart(p, DB[p]);
+}
+/* called once the person is known and the data is loaded */
+function v45Start(){
+  const keys = v45Left(_authUid), live = [], held = [];
+  keys.forEach(k=>{ try{ const o = JSON.parse(localStorage.getItem(k)); live.push(...(o.live || [])); held.push(...(o.held || [])); }catch(e){} });
+  let n = 0;
+  if(_openedOff){
+    /* the copy on this phone holds the changes already: work out what was saved */
+    _base = JSON.parse(JSON.stringify(DB)); _live = live; _held = held;
+    const seen = {};
+    live.forEach(e=>{ const id = e.p+"|"+e.k; if(!seen[id]) v45Row(_base, e, e.b); seen[id] = 1; v45Row(DB, e, v45Plain(e.m)); });
+    DB_PARTS.forEach(p=>{ if(DB[p]) DB[p] = normalizePart(p, DB[p]); });
+  } else live.concat(held).forEach(e=>{
+    const w = v45Way(e);
+    if(w==="ask") _held.push(e); else if(w==="send"){ v45Put(e); n++; }
+  });
+  v45Keep();
+  if(_kept) keys.forEach(k=>{ try{ localStorage.removeItem(k); }catch(e){} });
+  if(n) saveDB().then(ok=>{ if(ok) toast(n===1 ? "1 change from last time is saved online now" : n+" changes from last time are saved online now"); });
+  v45Show();
+  if(_held.length) setTimeout(()=>{ if(!v33Over() && !document.querySelector(".modal-bg.show")) v45Ask(); }, 900);
+}
+/* ---- the choice ---- */
+const V45_NAME = { status:"Status", comment:"Comment", comments:"Comments", dnNo:"Number", amount:"Amount", proposedAmount:"Amount from the email", month:"Month", category:"Category",
+  date:"Date", note:"Remark", scrolls:"Scroll lines", url:"Link", objective:"Objective", kr:"Key result", title:"Title", name:"Name", short:"Short name", label:"Name", due:"Due", deadline:"Deadline",
+  timeline:"Timeline", priority:"Priority", totalAnnual:"Year total", annual:"By category", monthlyPlan:"Month by month", months:"Months", dismissed:"Dismissed", type:"Type", expires:"Valid until", partnership:"Partnership" };
+function v45Val(k, v){
+  if(v==null || v==="") return "empty";
+  if(v===true) return "yes";
+  if(typeof v==="number") return /amount|total|plan|annual|scroll/i.test(k) ? fmtRsFull(v) : String(v);
+  if(typeof v==="string") return /^\d{4}-\d\d$/.test(v) ? monthLabel(v) : /^\d{4}-\d\d-\d\d$/.test(v) ? fmtDMY(v) : v;
+  if(Array.isArray(v)) return v.map(x=>isPlainObj(x) ? v45Val(k, x.text!=null ? x.text : x.amount!=null ? { [x.scrollId || "line"]:x.amount } : x) : v45Val(k, x)).join(", ");
+  return Object.keys(v).map(x=>(/^\d{4}-\d\d$/.test(x) ? monthLabel(x) : V45_NAME[x] || x)+" "+v45Val(k, v[x])).join(", ");
+}
+function v45Side(v, keys, same){
+  if(v==null) return "<i>Not there</i>";
+  if(!isPlainObj(v)) return esc(v45Val("", v).slice(0, 300));
+  return keys.map(k=>"<div><small>"+esc(/^\d{4}-\d\d$/.test(k) ? monthLabel(k) : V45_NAME[k] || k.replace(/([A-Z])/g, " $1").toLowerCase())+"</small> "+(same && same.indexOf(k)>=0 ? "<i>not changed by you</i>" : esc(v45Val(k, v[k]).slice(0, 300)))+"</div>").join("");
+}
+function v45What(e){
+  const r = e.m || e.b || {}, ng = ngoById(v45Ngo(e)), at = ng ? " · "+(ng.short || ng.name) : "", cut = s=>String(s||"").slice(0, 90);
+  return ({ debits:"Debit note "+cut(r.dnNo)+at, mbo:"OKR"+at+": "+cut(r.kr || r.objective), tasks:"Task"+at+": "+cut(r.title), teamMbo:"OKR: "+cut(r.title), ngos:"NGO "+cut(r.short || r.name),
+    bigBets:"Milestone"+at+": "+cut(r.title), budgets:"Budget"+at, scorecards:"Scorecard"+at, documents:"Document"+at+": "+cut(r.name), refFiles:"File: "+cut(r.label), flagged:"Flagged email: "+cut(r.subject || r.fileName),
+    dailyLogs:"Comment in the diary of "+cut((userById(r.aplId) || {}).name)+", "+fmtDMY(r.date) })[e.p] || "Setting: "+e.k;
+}
+function v45Why(e){
+  const t = v45Now(e), tw = v45Twin(e);
+  if(!v45May(e)) return t || ME.role!=="NGO" ? "This cannot be changed from your login any more." : "KRSF removed this meanwhile.";
+  if(e.p!=="dailyLogs"){
+    if(tw && !t) return "This number was logged meanwhile"+(tw.editedBy ? " by "+tw.editedBy : "")+" ("+fmtRsFull(tw.amount)+"). If you save yours too, both count.";
+    if(e.b && !t) return "Someone else removed this meanwhile.";
+    if(v45Keys(e.b, t).length) return "This was changed online after you started.";
+  }
+  return "Pulse was closed before it was clear that this was saved.";
+}
+function v45Ask(){
+  if(!DB || !ME) return;
+  const open = document.querySelector(".modal-bg.show");
+  if(open && !el("v45List")){ toast("Please finish this first"); return; }
+  _held = _held.filter(e=>v45Way(e)!=="done"); v45Keep(); v45Show();
+  if(!_held.length){ if(open) closeModal(); return; }
+  _shown = _held.map(e=>stableJson(v45Now(e)));
+  const day = d=>new Date(d).toLocaleString("en-IN", { day:"numeric", month:"short", hour:"numeric", minute:"2-digit" });
+  const list = _held.map((e, i)=>{
+    const t = e.p==="dailyLogs" ? null : v45Now(e), tw = !t && v45Twin(e), may = v45May(e);
+    let keys = v45Keys(e.b, e.m).concat(v45Keys(e.b, t));
+    if(e.p==="dailyLogs") keys = ["comments"];
+    else if(keys.indexOf("*")>=0){ const all = Object.assign({}, t || tw, e.m); keys = Object.keys(V45_NAME).filter(k=>k in all); if(!keys.length) keys = Object.keys(all); }
+    keys = Array.from(new Set(keys));
+    const own = v45Keys(e.b, e.m), same = own[0]==="*" || !t ? null : keys.filter(k=>own.indexOf(k)<0);
+    const mine = e.p==="dailyLogs" ? { comments:v45News(e) } : e.m;
+    return `<div class="v45-it"><b>${esc(v45What(e))}</b><p>${esc(v45Why(e))}</p>
+      <div class="v45-two"><div><h4>Yours, ${esc(day(e.at))}</h4>${mine==null ? "<i>Removed by you</i>" : v45Side(mine, keys, same)}</div>
+      <div><h4>Saved now</h4>${v45Side(t || tw || null, keys)}</div></div>
+      <div class="v45-acts"><button class="btn" onclick="v45Pick(${i},false)">${!may ? "Remove from this phone" : t || e.p==="dailyLogs" ? "Keep what is saved" : "Leave it as it is"}</button>
+      ${may ? `<button class="btn" onclick="v45Pick(${i},true)">Save mine</button>` : ""}</div></div>`;
+  }).join("");
+  const body = `<div id="v45List"><p style="margin:0 0 12px;font-size:13px;color:var(--ink-2);line-height:1.6">These changes were made on this phone and are not saved online. “Save mine” changes only what you changed.</p>${list}</div>`;
+  const all = _held.length>1 ? `<button class="btn v45-b" onclick="v45PickAll(false)">Keep all saved</button><button class="btn v45-b" onclick="v45PickAll(true)">Save all mine</button>` : "";
+  showModal(modalShell("From last time", _held.length===1 ? "One change needs your choice" : _held.length+" changes need your choice", body, `<button class="btn v45-b" onclick="closeModal()">Later</button>${all}`));
+}
+function v45Pick(i, mine){ v45Choose([i], mine); }
+function v45PickAll(mine){ v45Choose(_held.map((e, i)=>i), mine); }
+async function v45Choose(at, mine){
+  if(at.some(i=>!_held[i] || _shown[i]!==stableJson(v45Now(_held[i])))){ toast("This has just changed online. Please look again."); v45Ask(); return; }
+  const some = at.map(i=>_held[i]).filter(e=>!mine || v45May(e));
+  _held = _held.filter(e=>some.indexOf(e)<0);
+  if(mine) some.forEach(v45Put);
+  v45Keep(); v45Ask();
+  try{ render(); }catch(e){}
+  if(mine && some.length){ if(await saveDB()) toast("Saved online"); }
+}
+/* opened without internet and online again: open afresh, unless the person is in the middle of something */
+function v45Again(){
+  let last = 0; try{ last = +sessionStorage.getItem("pulse:again") || 0; }catch(e){}
+  const a = document.activeElement, busy = v33Over() || document.querySelector(".modal-bg.show") || V12.draft || (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable));
+  if(busy || Date.now()-last < 600000){ v45Show(); return; }
+  try{ sessionStorage.setItem("pulse:again", String(Date.now())); }catch(e){}
+  location.reload();
+}
+/* a save that takes longer than 5 seconds is shown until it has gone through */
+async function v45Wait(job){
+  const wait = setTimeout(()=>{ _slow = true; v45Show(); }, 5000);
+  try{ return await job; } finally { clearTimeout(wait); if(SAVE_OK) _slow = false; v45Show(); }
+}
+/* one line at the top, only while there is something to say */
+function v45Show(){
+  if(_openedOff){
+    if(_online) v45Bar("You are online again. Tap here to save your changes.", ()=>location.reload());
+    else v45Bar(_kept ? "No internet. Your changes are kept on this phone and saved when you are online." : "No internet and no space on this phone. Changes made now are not kept.");
+  }
+  else if(_slow) v45Bar(_kept ? "Not saved online yet. Your changes are kept on this phone." : "Not saved online yet. Please keep Pulse open.");
+  else if(_held.length) v45Bar((_held.length===1 ? "1 change" : _held.length+" changes")+" from last time: please choose. Tap here.", v45Ask);
+  else v45Bar("");
 }
 async function saveDBOnce(){
   let ok = true, ngosChanged = false;
@@ -3329,6 +3608,7 @@ async function saveDBOnce(){
       const forced = _lastSynced[part]==="__force__";  // restore from backup: replace
       const base = (!forced && _lastSynced[part]!==undefined) ? JSON.parse(_lastSynced[part]) : undefined;
       let conflict = false;
+      _out = part; v45Keep();
       const res = await fb.db.ref("tracker/"+part).transaction(raw=>{
         conflict = false;
         if(forced || base===undefined) return mine;
@@ -3336,6 +3616,7 @@ async function saveDBOnce(){
         if(m===MERGE_CONFLICT){ conflict = true; return; }
         return jsonClone(m);
       }, undefined, false);
+      _out = null;
       const server = normalizePart(part, res.snapshot.val());
       const sJson = JSON.stringify(server);
       if(!res.committed){
@@ -3359,11 +3640,18 @@ async function saveDBOnce(){
       });
       NGO_SPLIT_PARTS.forEach(p=>{ pendingRows[p] = splitRowUpdates(p, updates, DB[p], _lastRows[p]); });
     } else NGO_SPLIT_PARTS.forEach(p=>{ pendingRows[p] = _lastRows[p]; });
-    if(Object.keys(updates).length) await fb.db.ref().update(updates);
-    NGO_SPLIT_PARTS.forEach(p=>{ _lastRows[p] = pendingRows[p]; });
+    const was = Object.assign({}, _lastRows);
+    if(Object.keys(updates).length){
+      NGO_SPLIT_PARTS.forEach(p=>new Set(Object.keys(was[p]).concat(Object.keys(pendingRows[p]))).forEach(k=>{
+        const a = was[p][k], n = pendingRows[p][k]; if(!a || !n || a.json!==n.json || a.path!==n.path) v45Fly(p, k, a ? a.json : null); }));
+      _flying++; v45Keep();
+      try{ await fb.db.ref().update(updates); } finally { v45Landed(); }
+    }
+    /* the listener has a newer copy than the one this save started from */
+    NGO_SPLIT_PARTS.forEach(p=>{ if(_lastRows[p]===was[p]) _lastRows[p] = pendingRows[p]; });
     cacheSave();
   }catch(e){
-    ok = false;
+    ok = false; _out = null;
     console.error("save failed", e);
     // the change stays "dirty" so the next saveDB() retries it
   }
@@ -3439,6 +3727,9 @@ function toArr(v, padLen){
    the live Firebase listener, so the derived fields survive a remote refresh. */
 function normalizeBudgetRec(bg){
   if(!bg || typeof bg!=="object") return;
+  /* legacy budget category "Admin-Other" → "Other". V77.45: here, so a refresh from the server keeps it too */
+  const a = bg.annual;
+  if(a && a["Admin-Other"]!==undefined){ a["Other"]=(+a["Other"]||0)+(+a["Admin-Other"]||0); delete a["Admin-Other"]; }
   if(bg.monthlyPlan!==undefined) bg.monthlyPlan = toArr(bg.monthlyPlan, 12);
   if(bg.salaryPlan !==undefined) bg.salaryPlan  = toArr(bg.salaryPlan, 12);
   if(bg.otherPlan  !==undefined) bg.otherPlan   = toArr(bg.otherPlan, 12);
@@ -3497,11 +3788,6 @@ function migrateDB(db){
     if(!r || typeof r!=="object") return;
     if(r.comments!==undefined) r.comments = toArr(r.comments);
     r.hours = v28Hours(r.hours);
-  });
-  /* legacy budget category "Admin-Other" → "Other" */
-  Object.keys(db.budgets||{}).forEach(k=>{
-    const a=db.budgets[k]&&db.budgets[k].annual;
-    if(a && a["Admin-Other"]!==undefined){ a["Other"]=(+a["Other"]||0)+(+a["Admin-Other"]||0); delete a["Admin-Other"]; }
   });
   db.ngos.forEach(n=>{ if(!n.partnership) n.partnership = "Active"; });
   // every NGO must have a budget object so finance never crashes
@@ -4030,9 +4316,15 @@ async function doLogin(){
   }
 }
 async function doLogout(){
+  const left = _live.length + _held.length, wait = !!_saveRun;
   cacheClear();
   teardownSession();
   try{ if(fb.auth) await fb.auth.signOut(); }catch(e){}
+  /* nothing of this person may still be on its way when someone else signs in here */
+  if(left || wait){
+    try{ if(left) sessionStorage.setItem("pulse:left", "1"); }catch(e){}
+    location.reload(); return;
+  }
   el("loginUser").value=""; el("loginPass").value=""; el("loginErr").textContent="";
   showLoginForm();
 }
@@ -4041,6 +4333,7 @@ function teardownSession(){
   _unsub.forEach(fn=>{ try{fn();}catch(e){} });
   _unsub = [];
   ME = null; DB = null; _authUid = null;
+  _openedOff = false; _open = ""; _live = []; _held = []; _base = null; _fly = null; _out = null; _slow = false; v45Show();
   _lastSynced = {}; _lastRows = { mbo:{}, tasks:{} }; _ngoRows = { mbo:{}, tasks:{} };
   document.body.classList.remove("ngo-mode");
   try{ closeModal(); }catch(e){}
@@ -4098,7 +4391,7 @@ async function enterAppGo(user){
       if(cached) DB = Object.assign(emptyDB(), cached);
     }
     if(_authUid!==user.uid) return;
-    ngoPortalListen(role.ngoId);
+    if(CLOUD_OK) ngoPortalListen(role.ngoId);
     const n = (DB.ngos || [])[0];
     ME.avatar = String((n && n.short) || "N").replace(/[^A-Za-z0-9]/g,"").slice(0,2).toUpperCase() || "N";
   } else {
@@ -4117,6 +4410,9 @@ async function enterAppGo(user){
     }
   }
   setConnState(CLOUD_OK);
+  _openedOff = !CLOUD_OK;
+  _open = Date.now().toString(36)+Math.random().toString(36).slice(2, 7);
+  v45Start();
   _signOutMsg = "";
   watchOwnRole(user.uid, role);
   el("login").style.display = "none";
@@ -4222,6 +4518,13 @@ async function init(){
     showLoginForm("⚠ Couldn't load the sign-in service — check your connection and reload.");
     return;
   }
+  try{ if(sessionStorage.getItem("pulse:left")){ sessionStorage.removeItem("pulse:left"); _signOutMsg = "Some changes are not saved online yet. They are kept on this phone until the same person signs in here again."; } }catch(e){}
+  fb.db.ref(".info/connected").on("value", s=>{
+    _online = !!s.val();
+    if(!_online) return;
+    v45Keep();
+    if(_openedOff) v45Again();
+  });
   await new Promise(resolve=>{
     let first = true;
     fb.auth.onAuthStateChanged(async user=>{
@@ -6308,7 +6611,7 @@ async function v31Load(){
     const all = await v31Tx("readonly", s => s.getAll());
     V31.list = v31Sort((all||[]).filter(b => b && b.uid === uid)); V31.err = false;
   }catch(e){ V31.list = []; V31.err = true; }
-  if(CUR_PAGE === "bills") render();
+  if(CUR_PAGE === "bills" || CUR_PAGE === "home") render();
 }
 function v31Url(b){
   if(!b || !b.img) return "";
@@ -6926,6 +7229,7 @@ function v33OkrTile(){
 }
 function v33BillTile(){
   if(!v31Can()) return "";
+  if(!V31.list || V31.uid !== ME.id){ V31.uid = ME.id; V31.list = null; v31Load(); }   // V77.45: count them when Pulse opens
   const n = (V31.list && V31.uid === ME.id) ? V31.list.filter(b => !b.printed).length : 0;
   return `<button class="v13-tile v33-t" onclick="go('bills')">
       <span class="v13-ic">${vi("receipt")}</span>
@@ -7115,7 +7419,7 @@ function v16Set(id){
    screen (and every 15 minutes) it reads that tiny file. If a newer version is
    out, Pulse reloads itself, but only when you are not typing and no window is
    open; otherwise it shows "New version ready · Update". */
-const V34_VER = "V77.44";
+const V34_VER = "V77.45";
 const V34 = { t:0 };
 function v34Newer(a, b){
   const p = s => String(s).replace(/^V/, "").split(".").map(Number);
@@ -7123,9 +7427,14 @@ function v34Newer(a, b){
   for(let i = 0; i < Math.max(x.length, y.length); i++){ const d = (x[i]||0) - (y[i]||0); if(d) return d > 0; }
   return false;
 }
+/* V77.45: a window that is open, or a field with something typed in it that is not saved yet */
+function v45Typing(){
+  return !!document.querySelector(".modal-bg.show") || !!(NGO_CMT_OPEN && NGO_CMT_DRAFT[NGO_CMT_OPEN]!=null)
+    || Array.from(document.querySelectorAll("#app input,#app textarea")).some(x=>x.offsetParent && /^(text|number|textarea)$/.test(x.type) && x.value!==x.defaultValue);
+}
 function v34Busy(){
   const a = document.activeElement;
-  return v33Over() || !!(a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable));
+  return v33Over() || v45Typing() || !!_saveRun || _flying>0 || !SAVE_OK || !!(a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable));
 }
 function v34Bar(){
   if(el("v34Bar")) return;
@@ -8300,7 +8609,7 @@ function pageV4More(){
     <button class="v-btn sm" onclick="doLogout()">${vi("logout","sm")} Sign out</button>
   </div>
   ${v33Me(perm)}
-  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.44</div>`;
+  <div class="v-muted" style="text-align:center;font-size:12px;margin-top:32px">Pulse · KRSF Partnership Program · V77.45</div>`;
 }
 
 /* V75: the entrance animation plays when a page opens, not on every
@@ -8380,9 +8689,12 @@ async function ngoPortalSave(){
     });
   });
   if(!Object.keys(upd).length) return true;
+  applied.forEach(([prev])=>NGO_SPLIT_PARTS.forEach(p=>{ if(_ngoRows[p][prev.id]===prev) v45Fly(p, prev.id, v45NgoText(prev)); }));
+  _flying++; v45Keep();
   try{
-    await fb.db.ref().update(upd);
+    try{ await fb.db.ref().update(upd); } finally { v45Landed(); }
     applied.forEach(([prev, f, a])=>{ if(a===null) delete prev[f]; else prev[f] = a; });
+    v45Keep();
     SAVE_OK = true; setConnState(true);
     return true;
   }catch(e){
@@ -10489,7 +10801,7 @@ function openBudgetUpload(ngoId){
       <label>Monthly split</label>
       <select id="bgSplit">
         <option value="even">Spread evenly across 12 months</option>
-        <option value="keep">Keep the existing monthly shape</option>
+        <option value="keep"${b&&b.totalAnnual&&toArr(b.monthlyPlan).some(v=>+v>0)?' selected':''}>Keep the existing monthly shape</option>
       </select>
       <div class="hint">For an uneven plan, fill the grid or upload a sheet below — they override this.</div>
     </div>
@@ -10659,7 +10971,13 @@ async function parseBudgetSheet(file){
   }catch(e){ console.error(e); return null; }
 }
 
-async function saveBudgetPlan(ngoId){
+/* V77.45: twelve rounded months must still add up to the approved amount */
+function v45Fit(plan, total){
+  const i = plan.indexOf(Math.max(...plan));
+  plan[i] += total - plan.reduce((a,c)=>a+c,0);
+  return plan;
+}
+async function saveBudgetPlan(ngoId, partOk){
   const annualInput = parseFloat(el("bgAnnual").value);
   const fileInput = el("bgFile");
   let monthlyPlan = null;
@@ -10671,7 +10989,13 @@ async function saveBudgetPlan(ngoId){
     const _read = (window._bgMonthsRead||[]);
     if(_read.length && _read.length<12){
       const _missing = FY_MONTHS.map((m,i)=>_read.includes(i)?null:monthLabel(m)).filter(Boolean);
-      toast("⚠ Read "+_read.length+" of 12 months — missing: "+_missing.join(", ")+". Saved anyway — please check the sheet.");
+      if(partOk!==true){
+        confirmAction("Only "+_read.length+" of 12 months are in this sheet",
+          `Missing: <b>${esc(_missing.join(", "))}</b>. If you save, these months become ₹0 and the whole plan becomes
+           <b>${fmtRsFull(monthlyPlan.reduce((a,c)=>a+c,0))}</b>${DB.budgets[ngoId]&&DB.budgets[ngoId].totalAnnual ? ` instead of ${fmtRsFull(DB.budgets[ngoId].totalAnnual)}` : ""}.`,
+          ()=>saveBudgetPlan(ngoId, true), "Save anyway", true);
+        return;
+      }
     }
   }
   const existing = DB.budgets[ngoId];
@@ -10692,12 +11016,16 @@ async function saveBudgetPlan(ngoId){
   if(!monthlyPlan){
     if(!annualInput || annualInput<=0){ toast("Enter a valid annual budget amount"); return; }
     const split = el("bgSplit").value;
+    /* V77.45: opened and saved without a change - the plan stays exactly as it is */
+    if(split==="keep" && existing && existing.monthlyPlan && annualInput===+existing.totalAnnual){
+      closeModal(); toast("Nothing changed in the budget plan"); return;
+    }
     if(split==="keep" && existing && existing.monthlyPlan && existing.totalAnnual){
       const oldTotal = existing.monthlyPlan.reduce((a,c)=>a+c,0) || 1;
-      monthlyPlan = existing.monthlyPlan.map(v=>Math.round(v/oldTotal*annualInput));
+      monthlyPlan = v45Fit(existing.monthlyPlan.map(v=>Math.round(v/oldTotal*annualInput)), annualInput);
     } else {
       const per = Math.round(annualInput/12);
-      monthlyPlan = FY_MONTHS.map(()=>per);
+      monthlyPlan = v45Fit(FY_MONTHS.map(()=>per), annualInput);
     }
   }
   const annual = monthlyPlan.reduce((a,c)=>a+c,0);
@@ -12514,6 +12842,7 @@ function openDebitForm(ngoId, editId){
   }
   window._dfNgoId = ngoId;
   const d = editId? DB.debits.find(x=>x.id===editId) : null;
+  window._dfWas = d ? jsonClone(d) : null;
   const n = ngoById(ngoId);
   // scroll lines — at least one empty row when adding
   const lines = (d && Array.isArray(d.scrolls) && d.scrolls.length)
@@ -12947,9 +13276,9 @@ async function saveDebit(ngoId, editId){
      is a money path — re-check at the point of writing rather than trusting
      that the form is the only way in */
   if(blockIfCantEditNgo(ngoId)) return;
-  const scrolls = readScrollLines().filter(l=>l.scrollId || l.amount);
+  let scrolls = readScrollLines().filter(l=>l.scrollId || l.amount);
   if(!scrolls.length){ toast("Add at least one scroll line with an amount"); return; }
-  const amt = scrolls.reduce((s,l)=>s+l.amount,0);
+  let amt = scrolls.reduce((s,l)=>s+l.amount,0);
   if(amt<=0){ toast("The scroll lines must add up to more than zero"); return; }
   const dnNo = el("dfNo").value.trim();
   if(!dnNo){ toast("Enter the debit note number"); return; }
@@ -12965,15 +13294,21 @@ async function saveDebit(ngoId, editId){
   // the "…for <Month>" phrase on import, so it is the single source of truth.
   // Do NOT re-derive it from the date here — that would wrongly pull a
   // payment/entry date (e.g. 5 May) and report April salary under May.
-  const month = el("dfMonth").value;
-  const status = (document.querySelector('input[name="dfStatus"]:checked')||{}).value || DN_STATUS_DEFAULT;
   const d = editId ? DB.debits.find(x=>x.id===editId) : null;
+  /* V77.45: someone may have changed this note while the form was open.
+     A field not touched in this form keeps what is saved now. */
+  const was = d && window._dfWas && window._dfWas.id===editId ? window._dfWas : null;
+  const mine = (k, v)=> was && String(was[k]==null ? "" : was[k])===String(v) ? d[k] : v;
+  const lines = v => stableJson(toArr(v).filter(Boolean).map(l=>({ scrollId:String(l.scrollId||""), amount:+l.amount||0 })));
+  if(was && lines(was.scrolls)===lines(scrolls)){ scrolls = d.scrolls; amt = +d.amount||0; }
+  const month = mine("month", el("dfMonth").value);
+  const status = mine("status", (document.querySelector('input[name="dfStatus"]:checked')||{}).value || DN_STATUS_DEFAULT);
   const obj = {
-    month, category: el("dfCat").value, dnNo,
+    month, category: mine("category", el("dfCat").value), dnNo: mine("dnNo", dnNo),
     amount: amt, scrolls,
-    url: el("dfUrl").value.trim(),
-    date: el("dfDate").value || (month+"-28"),
-    note: el("dfNote").value.trim(),
+    url: mine("url", el("dfUrl").value.trim()) || "",
+    date: mine("date", el("dfDate").value || (month+"-28")),
+    note: mine("note", el("dfNote").value.trim()) || "",
     status,
     editedBy: ME?ME.name:"—", editedAt: TODAY_ISO
   };
@@ -12987,13 +13322,15 @@ async function saveDebit(ngoId, editId){
     // status changed — append a new stamped entry
     history.push({ status, at: stamp(), by: ME?ME.name:"—" });
   }
+  if(d && Math.round(+d.amount||0)!==Math.round(amt))
+    history.push({ status, at: stamp(), by: (ME?ME.name:"—")+" · amount "+fmtRsFull(d.amount)+" → "+fmtRsFull(amt) });
   obj.history = history;
 
   // over-budget guard — compare against spend within this financial year
   const b = DB.budgets[ngoId];
   if(b && b.totalAnnual){
     let spentSoFar = DB.debits
-      .filter(x=>x.ngoId===ngoId && x.id!==editId && FY_MONTHS.includes(x.month))
+      .filter(x=>x.ngoId===ngoId && x.id!==editId && FY_MONTHS.includes(x.month) && dnCounts(x))   /* V77.45: as everywhere else, not the ones waiting for an OK */
       .reduce((s,x)=>s+(x.amount||0),0);
     if(spentSoFar + amt > b.totalAnnual){
       const over = spentSoFar + amt - b.totalAnnual;
@@ -13009,6 +13346,7 @@ async function saveDebit(ngoId, editId){
   commitDebit(ngoId,editId,obj);
 }
 async function commitDebit(ngoId, editId, obj){
+  const fid = editId ? "" : window._acceptingFlaggedId;   // closing the form clears it
   if(editId){
     const d=DB.debits.find(x=>x.id===editId);
     /* V42: if a concurrent user (or a live-listener delete) removed this
@@ -13025,6 +13363,7 @@ async function commitDebit(ngoId, editId, obj){
     DB.debits.push({ id:genId("dn"), ngoId, ...obj });
   }
   await saveDB();
+  const same = editId ? null : v45SameNo(ngoId, obj.dnNo);
   closeModal();
   /* auto-dismiss the source flagged row when this save came via
      the "Accept flagged email" flow, and queue a Drive file move so the
@@ -13032,9 +13371,7 @@ async function commitDebit(ngoId, editId, obj){
      next run. The Drive URL/ID survives the move so the dashboard's 📄
      link works throughout. */
   let acceptMsg = "";
-  if(!editId && window._acceptingFlaggedId){
-    const fid = window._acceptingFlaggedId;
-    delete window._acceptingFlaggedId;
+  if(fid){
     const fl = DB.flagged && DB.flagged[fid];
     if(fl && !fl.dismissed){
       fl.dismissed = true;
@@ -13061,6 +13398,26 @@ async function commitDebit(ngoId, editId, obj){
   render();
   const rec = { ngoId, dnNo:obj.dnNo, amount:obj.amount, month:obj.month };
   toast(debitToast(rec, editId?"updated":"logged · actuals refreshed")+acceptMsg);
+  /* V77.45: two people can log the same number in the same moment */
+  if(same) confirmAction("This number is there twice", `<b>${esc(same[0].dnNo)}</b> for ${esc((ngoById(ngoId)||{}).short||"")} was logged by
+     ${same.map(x=>esc(x.editedBy||"—")+" ("+fmtRsFull(x.amount)+")").join(" and ")} at the same time. Both are saved and both count in the budget.
+     If it is the same note, open the Debit Notes tab and delete one. If not, change one of the numbers.`, ()=>{}, "OK");
+}
+/* the debit notes of this NGO that carry this number, when there is more than one */
+function v45SameNo(ngoId, dnNo){
+  const k = s=>String(s||"").trim().toLowerCase();
+  const a = (DB.debits||[]).filter(x=>x && x.ngoId===ngoId && k(x.dnNo)===k(dnNo));
+  return a.length>1 ? a : null;
+}
+/* the form adds the scroll lines up again on every save, so they must
+   always add up to the amount that was agreed in the review */
+function v45FitLines(d){
+  const L = toArr(d.scrolls).filter(Boolean);
+  if(!L.length) return;
+  const diff = d.amount - L.reduce((s,l)=>s+(+l.amount||0), 0);
+  if(Math.abs(diff) < 1) return;
+  if(L.length===1) L[0].amount = d.amount; else L.push({ scrollId:"Review correction", amount:diff });
+  d.scrolls = L;
 }
 function deleteDebit(id){
   const d = DB.debits.find(x=>x.id===id);
@@ -13602,8 +13959,8 @@ function acceptFlaggedGo(flagId){
   const sel = el("acceptNgo");
   const ngoId = sel ? sel.value : "";
   if(!f || !ngoId){ toast("Pick an NGO first"); return; }
+  closeModal();                          // clears the mark of an earlier Accept, so set it after this
   window._acceptingFlaggedId = flagId;
-  closeModal();
   openDebitForm(ngoId, null);
   /* the modal renders synchronously inside openDebitForm but the input
      elements are only addressable on the next tick — fill the Drive URL
@@ -13659,7 +14016,7 @@ async function okayPendingDebit(id){
   const v = inp ? parseFloat(String(inp.value||"").replace(/,/g,"")) : NaN;
   if(isNaN(v) || v<=0){ toast("Enter a valid amount before okaying"); return; }
   d.amount = Math.round(v);
-  if(Array.isArray(d.scrolls) && d.scrolls.length===1) d.scrolls[0].amount = d.amount;
+  v45FitLines(d);
   const catSel = el("pr_cat_"+id);
   if(catSel && BUDGET_CATS.includes(catSel.value)) d.category = catSel.value;
   delete d.pendingReview;
@@ -13697,6 +14054,7 @@ async function acceptProposedAmount(id){
   const oldAmt = Math.round(+d.amount||0), newAmt = Math.round(+d.proposedAmount||0);
   d.amount = newAmt;
   if(Array.isArray(d.proposedScrolls)) d.scrolls = d.proposedScrolls;
+  v45FitLines(d);
   if(d.proposedUrl) d.url = d.proposedUrl;
   d.history = Array.isArray(d.history) ? d.history : [];
   d.history.push({ status:d.status, at:stamp(),
@@ -14653,7 +15011,7 @@ function watchOwnRole(uid, start){
     if(same) return;
     _signOutMsg = r ? "Your access was changed. Please sign in again."
                     : "This login was removed. Please contact your KRSF admin.";
-    try{ cacheClear(); }catch(e){}
+    try{ cacheClear(); if(!r) v45Forget(uid); }catch(e){}
     teardownSession();
     try{ fb.auth.signOut(); }catch(e){}
     showLoginForm();
