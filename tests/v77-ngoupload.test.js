@@ -28,7 +28,7 @@ const load = (names, ctx) => { const f = loadFns(names, ctx); return f.F || f; }
   assert.strictEqual(DB.mbo.find(r => r.ngoId==='n1' && r.kr==='Train 45 teachers').status, 'Done');
 
   /* which sheets are read row by row */
-  const own = rows => load(['v44OwnCols','v44Other','pickCol'], { XLSX:{ utils:{ sheet_to_json:()=>rows } } }).v44OwnCols({ SheetNames:['a'], Sheets:{ a:{} } });
+  const own = rows => load(['v44OwnCols','v44Other','v46RowMonth','v46Month','pickCol'], { FY_MONTHS:['2026-12'], XLSX:{ utils:{ sheet_to_json:()=>rows } } }).v44OwnCols({ SheetNames:['a'], Sheets:{ a:{} } });
   assert.strictEqual(own([{ 'Key Result':'x', Month:'2026-11' }]), true);
   assert.strictEqual(own([{ 'Key Result':'x', Type:'Other' }]), true);
   assert.strictEqual(own([{ 'Key Result':'x', Month:'', Type:'Main' }]), false);

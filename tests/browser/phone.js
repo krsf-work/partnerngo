@@ -17,7 +17,7 @@ async function api(url, method, body){
 
 /* one made-up foundation with its own database, so tests can run side by side */
 class World {
-  constructor(name){ this.name = name = name+'-'+process.pid; this.ns = 'demo-sahkar-'+name; this.phones = []; this.outside = new Set(); }
+  constructor(name){ this.name = name = name+'-'+process.pid; this.ns = 'demo-sahkar-'+name; this.phones = []; this.outside = new Set(); this.sheets = {}; }
   url(p){ return `${DBH}/${p}.json?ns=${this.ns}`; }
   get(p){ return api(this.url(p), 'GET'); }
   put(p, v){ return api(this.url(p), 'PUT', v); }
@@ -74,6 +74,8 @@ class Phone {
       /* the two public libraries come from this machine, also offline: a real phone has them in its browser cache */
       const lib = /^https:\/\/www\.gstatic\.com\/firebasejs\/[^/]+\/(firebase-[a-z-]+\.js)$/.exec(u), file = lib ? 'firebase/'+lib[1] : /^https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/xlsx\//.test(u) ? 'xlsx/dist/xlsx.full.min.js' : '';
       if(file) return r.fulfill({ body:fs.readFileSync(path.join(MOD, file)), contentType:TYPES.js, headers:{ 'Access-Control-Allow-Origin':'*' } });
+      const sheet = /^https:\/\/docs\.google\.com\/spreadsheets\/d\/([^/]+)\/export/.exec(u);   // a made-up Google Sheet
+      if(sheet && this.world.sheets[sheet[1]]) return r.fulfill({ body:this.world.sheets[sheet[1]], contentType:TYPES.png, headers:{ 'Access-Control-Allow-Origin':'*' } });
       if(/^https?:/.test(u)){ this.world.outside.add(new URL(u).host); return r.abort(); }
       return r.continue(); });
   }

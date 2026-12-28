@@ -3557,7 +3557,7 @@ function v45Ask(){
   }).join("");
   const body = `<div id="v45List"><p style="margin:0 0 12px;font-size:13px;color:var(--ink-2);line-height:1.6">These changes were made on this phone and are not saved online. “Save mine” changes only what you changed.</p>${list}</div>`;
   const all = _held.length>1 ? `<button class="btn v45-b" onclick="v45PickAll(false)">Keep all saved</button><button class="btn v45-b" onclick="v45PickAll(true)">Save all mine</button>` : "";
-  showModal(modalShell("From last time", _held.length===1 ? "One change needs your choice" : _held.length+" changes need your choice", body, `<button class="btn v45-b" onclick="closeModal()">Later</button>${all}`));
+  showModal(modalShell(_held.every(e=>e.n) ? "Changed at the same time" : "From last time", _held.length===1 ? "One change needs your choice" : _held.length+" changes need your choice", body, `<button class="btn v45-b" onclick="closeModal()">Later</button>${all}`));
 }
 function v45Pick(i, mine){ v45Choose([i], mine); }
 function v45PickAll(mine){ v45Choose(_held.map((e, i)=>i), mine); }
@@ -3590,8 +3590,47 @@ function v45Show(){
     else v45Bar(_kept ? "No internet. Your changes are kept on this phone and saved when you are online." : "No internet and no space on this phone. Changes made now are not kept.");
   }
   else if(_slow) v45Bar(_kept ? "Not saved online yet. Your changes are kept on this phone." : "Not saved online yet. Please keep Pulse open.");
-  else if(_held.length) v45Bar((_held.length===1 ? "1 change" : _held.length+" changes")+" from last time: please choose. Tap here.", v45Ask);
+  else if(_held.length) v45Bar((_held.length===1 ? "1 change" : _held.length+" changes")+(_held.every(e=>e.n) ? "" : " from last time")+": please choose. Tap here.", v45Ask);
   else v45Bar("");
+}
+/* ===== V77.46 an NGO's key result or action that was there before =====
+   It is merged with the copy saved at that moment, so what someone else
+   changed in it stays. The same field changed by both, or the row removed
+   meanwhile: nothing is written and the person chooses (v45Ask). */
+function v46Split(p, updates, was, now, one){
+  Object.keys(now || {}).forEach(k=>{
+    const a = was[k], n = now[k];
+    if(!a || a.path!==n.path || a.json===n.json || !updates[n.path]) return;
+    delete updates[n.path];
+    one.push({ p, k, path:n.path, from:a.json, b:JSON.parse(a.json), m:JSON.parse(n.json) });
+    now[k] = a;   // what is saved is known when it has arrived
+  });
+}
+function v46Send(t){
+  return fb.db.ref(t.path).transaction(raw=>{
+    t.ask = false;
+    if(raw==null){ t.ask = true; return null; }
+    if(v45Keys(t.b, t.m).some(k=>stableJson(raw[k])!==stableJson(t.b[k]) && stableJson(raw[k])!==stableJson(t.m[k]))){ t.ask = true; return; }
+    return v45Plain(mergeRec(t.b, t.m, raw));
+  }, undefined, false).then(r=>{ t.got = r.snapshot.val(); });
+}
+function v46Take(list){
+  let ask = 0;
+  list.forEach(t=>{
+    const L = _lastRows[t.p], c = L[t.k];
+    /* unless the listener has brought a newer copy already */
+    if(c && c.json===t.from){ if(t.got) L[t.k] = { path:t.path, json:stableJson(t.got) }; else delete L[t.k]; }
+    const sv = L[t.k] ? JSON.parse(L[t.k].json) : undefined, rows = DB[t.p] || [], i = rows.findIndex(r=>r && String(r.id)===t.k);
+    if(i>=0){
+      const v = mergeRec(t.m, v45Plain(rows[i]), sv);   // keeps what was typed while this was saved
+      DB[t.p] = v===undefined ? rows.filter((r, j)=>j!==i) : rows.map((r, j)=>j===i ? v : r);
+    } else if(sv && t.ask){ DB[t.p] = rows.concat(sv).sort(byOrd); }
+    if(t.ask){ ask++; _held.push({ p:t.p, k:t.k, b:t.b, m:t.m, s:0, at:Date.now(), g:canEditNgo(t.m.ngoId) ? 1 : 0, n:1 }); }
+  });
+  if(!ask) return;
+  try{ render(); }catch(e){}
+  v45Keep(); v45Show();
+  setTimeout(()=>{ if(_held.length && !v33Over() && !document.querySelector(".modal-bg.show")) v45Ask(); }, 400);
 }
 async function saveDBOnce(){
   let ok = true, ngosChanged = false;
@@ -3637,12 +3676,18 @@ async function saveDBOnce(){
       });
       NGO_SPLIT_PARTS.forEach(p=>{ pendingRows[p] = splitRowUpdates(p, updates, DB[p], _lastRows[p]); });
     } else NGO_SPLIT_PARTS.forEach(p=>{ pendingRows[p] = _lastRows[p]; });
-    const was = Object.assign({}, _lastRows);
+    const was = Object.assign({}, _lastRows), one = [];
     if(Object.keys(updates).length){
       NGO_SPLIT_PARTS.forEach(p=>new Set(Object.keys(was[p]).concat(Object.keys(pendingRows[p]))).forEach(k=>{
         const a = was[p][k], n = pendingRows[p][k]; if(!a || !n || a.json!==n.json || a.path!==n.path) v45Fly(p, k, a ? a.json : null); }));
+      NGO_SPLIT_PARTS.forEach(p=>v46Split(p, updates, was[p], pendingRows[p], one));
       _flying++; v45Keep();
-      try{ await fb.db.ref().update(updates); } finally { v45Landed(); }
+      let got;
+      try{ got = await Promise.allSettled([Object.keys(updates).length ? fb.db.ref().update(updates) : null].concat(one.map(v46Send))); } finally { v45Landed(); }
+      const no = got.find(g=>g.status==="rejected");
+      if(!no) NGO_SPLIT_PARTS.forEach(p=>{ if(_lastRows[p]===was[p]) _lastRows[p] = pendingRows[p]; });
+      v46Take(one.filter((t, i)=>got[i+1].status==="fulfilled"));
+      if(no) throw no.reason;
     }
     /* the listener has a newer copy than the one this save started from */
     NGO_SPLIT_PARTS.forEach(p=>{ if(_lastRows[p]===was[p]) _lastRows[p] = pendingRows[p]; });
@@ -5588,18 +5633,17 @@ async function v7NgoRead(ngoId){
     const skippedActs = res.rows.filter(r=>r.type!=="kr").length;
     if(!recs.length){
       /* fallback: a plain sheet with the column names in its first row */
-      const defMonth = el("v7NgoMonth").value;
+      const defMonth = el("v7NgoMonth").value || TODAY_MONTH, own = V14.how!=="link" || v46Own(wb);
       const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval:"" });
       rows.forEach(r=>{
         const objective = String(pickCol(r,["objective","goal"])).trim();
         const kr = String(pickCol(r,["keyresult","kr","activity","result"])).trim();
         if(!objective && !kr) return;
-        let month = String(pickCol(r,["month"])).trim();
-        if(!/^\d{4}-\d{2}$/.test(month)) month = defMonth;
+        const month = v46RowMonth(r) || defMonth;
         const due = pickCol(r,["timeline","targetdate","duedate","deadline"]);
         recs.push({ month, objNum: parseInt(pickCol(r,["objectiveno","objno","objnum","no"]))||1,
           objective: objective || "(untitled objective)", kr: kr || "(untitled key result)",
-          timeline: (V14.how!=="link" && tmParseDate(due, +month.slice(0,4))) || String(due).trim(), isOther: v44Other(r),
+          timeline: (own && tmParseDate(due, +month.slice(0,4))) || String(due).trim(), isOther: own && v44Other(r),
           status: v7MboStatus(tmNormStatus(pickCol(r,["status"]))),
           comment: String(pickCol(r,["comment","remark","note"])).trim(), ref: String(pickCol(r,["reference","ref","link"])).trim() });
       });
@@ -5735,6 +5779,7 @@ function v14AddOkr(pre){
 }
 function v14OkrDraw(){
   const box = el("v14Okr"); if(!box) return;
+  V14.auto = null;
   const tg = v14Targets(), isNgo = V14.tgt.indexOf("ngo:")===0;
   const HOW = [["link","link","Sheet link"],["file","upload","Excel file"],["paste","copy","Copy-paste"]];
   const inner = V14.how==="link"
@@ -5751,7 +5796,7 @@ function v14OkrDraw(){
     <div class="v14-how" role="tablist">${HOW.map(h=>`<button class="${V14.how===h[0]?"on":""}" onclick="V14.how='${h[0]}';v20Reset();v14OkrDraw()">${vi(h[1])}<span>${h[2]}</span></button>`).join("")}</div>
     ${inner}
     <label class="v14-lab">Month, if the sheet doesn't say
-      <select id="v7NgoMonth" onchange="if(V14.raw) v14Run(V14.raw)">${FY_MONTHS.map(m=>`<option value="${m}" ${m===TODAY_MONTH?"selected":""}>${monthLong(m)}</option>`).join("")}</select></label>
+      <select id="v7NgoMonth" onchange="v46Pick('')"><option value="">Pulse asks if needed</option>${FY_MONTHS.map(m=>`<option value="${m}">${monthLong(m)}</option>`).join("")}</select></label>
     <div id="${isNgo ? "v7NgoPrev" : "tmPreview"}" class="v14-prev"></div>
     <button class="v-btn primary v14-wide" id="${isNgo ? "v7NgoBtn" : "tmImportBtn"}" disabled onclick="v14Import()">Save to Pulse</button>
     <div class="v14-hint" style="text-align:center">Nothing is saved until you tap Save to Pulse.</div>`;
@@ -5830,22 +5875,73 @@ function v14Sheets(wb){
 }
 /* V77.44: a plain NGO sheet can say the month (2026-12) and the type (Main /
    Other) on each row. Then the rows are read one by one, so none is filed
-   under the month picked in the window. Not for linked sheets: Refresh from
-   Drive files those by the month saved with the link, and both must agree. */
+   under the month picked in the window. V77.46: the month also for linked
+   sheets; this window and Refresh from Drive (v22Parse) must agree. */
 function v44OwnCols(wb){
   return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval:"" }).some(r=>
-    /^\d{4}-\d{2}$/.test(String(pickCol(r,["month"])).trim()) || v44Other(r));
+    v46RowMonth(r) || v44Other(r));
 }
+/* V77.46: the month of a row as people write it: 2026-12, Dec 2026, December,
+   or a date from Excel. "" when it is not a month. */
+function v46Month(v){
+  const s = String(v==null ? "" : v).trim(), iso = (y, m)=>m>=1 && m<=12 ? y+"-"+String(m).padStart(2, "0") : "";
+  let x = s.match(/^(\d{4})-(\d{2})(?:-\d{2})?$/); if(x) return iso(x[1], +x[2]);
+  x = s.match(/^(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)[^a-z0-9]*(\d{4}|\d{2})?$/i); if(!x) return "";
+  const m = "janfebmaraprmayjunjulaugsepoctnovdec".indexOf(x[1].slice(0, 3).toLowerCase())/3+1;
+  return x[2] ? iso(x[2].length===2 ? "20"+x[2] : x[2], m) : FY_MONTHS.find(f=>+f.slice(5, 7)===m) || "";
+}
+function v46RowMonth(r){
+  const v = pickCol(r, ["month"]), k = Object.keys(r).find(x=>/^\W*month\W*$/i.test(x));
+  /* a date cell is a plain number: only in a column called Month, never in "Monthly target" */
+  if(k && /^\d{5}(\.\d+)?$/.test(String(r[k])) && +r[k]>43000 && +r[k]<60000) return new Date(Math.floor(+r[k]-25569)*864e5).toISOString().slice(0, 7);
+  return v46Month(k ? r[k] : v);
+}
+function v46Own(wb){
+  return !!wb.SheetNames.length && XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval:"" }).some(r=>v46RowMonth(r));
+}
+/* the month most of the dates are in, "" when that is not clear */
+function v46Hint(rows, month){
+  const n = {}; let all = 0;
+  rows.forEach(r=>{
+    let d = String(r.deadline || r.timeline || ""); if(!/^\d{4}-\d\d-\d\d$/.test(d)) d = tmParseDate(d, +month.slice(0, 4)) || "";
+    d = String(d).slice(0, 7); if(!/^\d{4}-\d\d$/.test(d)) return;
+    if(d < month && +month.slice(5)-d.slice(5) > 6 && d.slice(0, 4)===month.slice(0, 4)) d = (+d.slice(0, 4)+1)+d.slice(4);   // "10 Jan" in a December sheet
+    n[d] = (n[d] || 0)+1; all++;
+  });
+  return Object.keys(n).find(k=>n[k]*2 > all) || "";
+}
+/* a linked sheet without a month: does the month chosen before still hold? */
+function v46Ask(l, inc){
+  if(FY_MONTHS.indexOf(l.month)<0 || (l.month<TODAY_MONTH && l.ok!==TODAY_MONTH)) return true;
+  return !!inc.hint && inc.hint!==l.month && inc.hint!==l.hint;
+}
+function v46Which(inc){
+  const all = inc.guess===inc.rows.length, t = FY_MONTHS.indexOf(TODAY_MONTH);
+  const ms = [...new Set([inc.hint, TODAY_MONTH, FY_MONTHS[t+1]])].filter(m=>FY_MONTHS.indexOf(m)>=0).sort();
+  v14Btn(false);
+  v14Prev(`<div class="tm-pv-empty" id="v46Which"><b>Which month are these OKRs for?</b><br>${all ? "The sheet doesn't say." : inc.guess+" of "+inc.rows.length+" rows don't say."}${inc.hint ? " Most of its dates are in "+monthLong(inc.hint)+"." : ""} Nothing is saved until you choose.
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">${ms.map(m=>`<button class="v-btn" onclick="v46Pick('${m}')">${monthLong(m)}</button>`).join("")}</div>
+    <div style="margin-top:10px">For another month, use the list above.</div></div>`);
+}
+function v46Pick(m){ const s = el("v7NgoMonth"); if(s && m) s.value = m; V14.auto = null; if(V14.raw) v14Run(V14.raw); }
 function v44Other(r){ return String(pickCol(r,["type"])).toLowerCase().includes("other"); }
 /* read the workbook; when it has no "MBO - <Month Year>" heading, try again
    with the month picked above as the heading */
 function v14Run(wb){
   const owner = V14.tgt.slice(V14.tgt.indexOf(":")+1), isNgo = V14.tgt.indexOf("ngo:")===0;
-  const m = (el("v7NgoMonth")||{}).value || TODAY_MONTH;
+  const sel = el("v7NgoMonth") || {};
   V14.raw = wb;
+  if(V14.auto && V14.src && V14.src.id!==V14.auto.sid){ sel.value = ""; V14.auto = null; }   // another link than the saved one
+  const m = sel.value || TODAY_MONTH, inc = v22Parse(wb, V14.tgt, m);
+  V14.hint = inc.guess ? inc.hint : null;
+  if(inc.guess && inc.rows.length && (!sel.value || (V14.auto && v46Ask(V14.auto, inc)))){
+    if(V14.auto){ sel.value = ""; V14.auto = null; }
+    V14.wb = null; TM_PENDING = null; V7_NGO_UP = null;
+    v46Which(inc); return;
+  }
   let sheets = v14Sheets(wb);
   let res = tmReadSheets(sheets, owner, genId("imp"), TODAY_ISO);
-  if(!res.rows.length && !(isNgo && V14.how!=="link" && v44OwnCols(wb))){
+  if(!res.rows.length && !(isNgo && (V14.how==="link" ? v46Own(wb) : v44OwnCols(wb)))){
     const FULL = ["January","February","March","April","May","June","July","August","September","October","November","December"];
     const heading = "MBO - " + FULL[+m.slice(5,7)-1] + " " + m.slice(0,4);
     const s2 = sheets.map(sh=>({ name: tmSheetKind(sh.name) ? sh.name : "MBO", cells: [[heading], []].concat(sh.cells) }));
@@ -5995,6 +6091,7 @@ async function v20Save(){
     if(!DB.meta) DB.meta = {};
     if(!DB.meta.okrLinks) DB.meta.okrLinks = {};
     DB.meta.okrLinks[v20Key(V14.tgt)] = { tgt:V14.tgt, sid:V14.src.id, month:(el("v7NgoMonth")||{}).value || TODAY_MONTH, at:TODAY_ISO, by:ME.name||"" };
+    if(V14.hint!=null) Object.assign(DB.meta.okrLinks[v20Key(V14.tgt)], { ok:TODAY_MONTH, hint:V14.hint });   // no month in the sheet: chosen by a person
   }
   const linked = V14.how==="link" && !!V14.src, tgt0 = V14.tgt;
   const last = inc.months.slice().sort().pop();
@@ -6028,7 +6125,7 @@ function v20Prefill(){
   const i = el("v14Link"); if(!i || i.value) return;
   const d = v21Draft(V14.tgt), l = v20Link(V14.tgt); if(!l && !d) return;
   i.value = v21Url(d || l.sid);
-  const m = el("v7NgoMonth"); if(m && l && FY_MONTHS.indexOf(l.month)>=0) m.value = l.month;
+  const m = el("v7NgoMonth"); if(m && l && FY_MONTHS.indexOf(l.month)>=0){ m.value = l.month; V14.auto = l; }
   if(typeof XLSX!=="undefined"){ v14ReadLink(); return; }
   /* the spreadsheet reader loads in the background: wait for it a little */
   v14Prev(`<div class="tm-pv-sum">Opening the sheet…</div>`); v16LoadXlsx();
@@ -6107,31 +6204,36 @@ function v22Sync(){
 function v22Parse(wb, tgt, month){
   const ngo = tgt.indexOf("ngo:")===0, id = tgt.slice(tgt.indexOf(":")+1);
   const sheets = v14Sheets(wb);
-  let res = tmReadSheets(sheets, id, genId("imp"), TODAY_ISO);
-  if(!res.rows.length){
+  let res = tmReadSheets(sheets, id, genId("imp"), TODAY_ISO), guess = 0;
+  const own = ngo && !res.rows.length && v46Own(wb);
+  const bare = !res.rows.length;   // no month heading was found
+  if(bare && !own){
     const FULL = ["January","February","March","April","May","June","July","August","September","October","November","December"];
     const head = "MBO - " + FULL[+month.slice(5,7)-1] + " " + month.slice(0,4);
     res = tmReadSheets(sheets.map(sh=>({ name: tmSheetKind(sh.name) ? sh.name : "MBO", cells: [[head], []].concat(sh.cells) })), id, genId("imp"), TODAY_ISO);
   }
-  if(!ngo) return { rows:res.rows, months:res.months };
+  if(!own && bare) guess = res.rows.length;
+  if(!ngo) return { rows:res.rows, months:res.months, guess:guess, hint:v46Hint(res.rows, month) };
   const recs = res.rows.filter(r=>r.type==="kr").map(r=>({ month:r.month, objNum: parseInt(r.objNum)||1,
     objective: r.objective || "(untitled objective)", kr: r.title || "(untitled key result)",
     timeline: r.deadline || r.deadlineRaw || "", status: v7MboStatus(r.status), comment: r.comment || "", ref: r.ref || "" }));
+  if(guess) guess = recs.length;
   if(!recs.length && wb.SheetNames.length){
     XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval:"" }).forEach(r=>{
       const objective = String(pickCol(r,["objective","goal"])).trim();
       const kr = String(pickCol(r,["keyresult","kr","activity","result"])).trim();
       if(!objective && !kr) return;
-      let m = String(pickCol(r,["month"])).trim();
-      if(!/^\d{4}-\d{2}$/.test(m)) m = month;
+      let m = v46RowMonth(r);
+      if(!m){ m = month; guess++; }
+      const due = pickCol(r,["timeline","targetdate","duedate","deadline"]);
       recs.push({ month:m, objNum: parseInt(pickCol(r,["objectiveno","objno","objnum","no"]))||1,
         objective: objective || "(untitled objective)", kr: kr || "(untitled key result)",
-        timeline: String(pickCol(r,["timeline","targetdate","duedate","deadline"])).trim(),
+        timeline: (own && tmParseDate(due, +m.slice(0,4))) || String(due).trim(), isOther: own && v44Other(r),
         status: v7MboStatus(tmNormStatus(pickCol(r,["status"]))),
         comment: String(pickCol(r,["comment","remark","note"])).trim(), ref: String(pickCol(r,["reference","ref","link"])).trim() });
     });
   }
-  return { rows:recs, months:[...new Set(recs.map(r=>r.month))].sort() };
+  return { rows:recs, months:[...new Set(recs.map(r=>r.month))].sort(), guess:guess, hint:v46Hint(recs, month) };
 }
 /* merge into DB (not saved yet); says what it did so it can be undone */
 function v22Apply(tgt, inc, seen){
@@ -6182,6 +6284,7 @@ async function v22Refresh(auto){
       try{
         const inc = v22Parse(g.wb, o.tgt, FY_MONTHS.indexOf(g.x.l.month)>=0 ? g.x.l.month : TODAY_MONTH);
         if(!inc.rows.length){ o.err = "No OKRs found in the sheet."; return; }
+        if(inc.guess && v46Ask(g.x.l, inc)){ o.err = "The sheet doesn't say the month. Open it here and choose."; return; }
         const r = v22Apply(o.tgt, inc, auto ? (v20Link(o.tgt)||{}).seen : null);
         if(!r){ o.err = "You can't edit these OKRs."; return; }
         Object.assign(o, r); log = log.concat(r.log);
@@ -7416,7 +7519,7 @@ function v16Set(id){
    screen (and every 15 minutes) it reads that tiny file. If a newer version is
    out, Pulse reloads itself, but only when you are not typing and no window is
    open; otherwise it shows "New version ready · Update". */
-const V34_VER = "V77.45";
+const V34_VER = "V77.46";
 const V34 = { t:0 };
 function v34Newer(a, b){
   const p = s => String(s).replace(/^V/, "").split(".").map(Number);

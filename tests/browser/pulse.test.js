@@ -99,6 +99,53 @@ T['another person on the same phone does not see or send what is waiting'] = asy
   await p.close(); await p.lose(); await p.open(); await p.run(() => { doLogout(); }); await wait(2500); await p.find(); await p.tab.close(); await p.open('lead2'); await wait(1500);
   assert.strictEqual((await W.debit('d1')).note, ''); assert.ok(!(await p.run(() => JSON.stringify(DB))).includes('of the first person'));
 };
+const kr1 = W => W.get('ngoData/n1/mbo/k1'), setKr = (k, v) => `Object.assign(DB.mbo.find(r=>r.id==='k1'), stampEdit({ ${k}:'${v}' })); saveDB(); 0`;
+T['two people on one key result at the same instant: both changes stay'] = async (W, now) => {
+  const a = await (await W.phone(now)).open('lead'), b = await (await W.phone(now)).open('lead2');
+  for(let i = 0; i < 6; i++){
+    await W.patch('ngoData/n1/mbo/k1', { status:'Pending', comment:'' }); await wait(700);
+    await Promise.all([a.run(setKr('status', 'Done')), b.run(setKr('comment', 'from b '+i))]);
+    await until('both are saved, round '+i, async () => { const k = await kr1(W); return k.status==='Done' && k.comment==='from b '+i && k.kr==='Train 45 teachers'; }, 6000);
+    await until('both phones show both', async () => (await Promise.all([a, b].map(p => p.run(() => { const k = DB.mbo.find(r=>r.id==='k1'); return k.status+k.comment; })))).every(t => t==='Donefrom b '+i), 6000);
+  }
+  assert.ok(![await a.text(), await b.text()].some(t => /please choose|need your choice|needs your choice/.test(t))); eq([a.errors, b.errors], [[], []]);
+};
+T['the same field at the same instant: one phone is asked, nothing is lost'] = async (W, now) => {
+  const a = await (await W.phone(now)).open('lead'), b = await (await W.phone(now)).open('lead2');
+  await Promise.all([a.run(setKr('comment', 'from a')), b.run(setKr('comment', 'from b'))]);
+  const has = p => p.tab.getByRole('button', { name:'Save mine' }).count(); await until('one phone asks', async () => (await has(a))+(await has(b))===1); await wait(600);
+  const p = await has(a) ? a : b, mine = p===a ? 'from a' : 'from b', other = p===a ? 'from b' : 'from a'; assert.strictEqual((await kr1(W)).comment, other);
+  await p.saved(() => saveDB()); assert.strictEqual((await kr1(W)).comment, other);   // saving something else does not send it
+  await p.tab.getByRole('button', { name:'Save mine' }).click(); await until('mine is saved after choosing', async () => (await kr1(W)).comment===mine); assert.strictEqual((await kr1(W)).status, 'Pending');
+  await wait(500); assert.strictEqual(await p.tab.locator('.modal-bg.show').count(), 0); eq([a.errors, b.errors], [[], []]);
+};
+T['a key result removed by one and changed by the other does not come back in pieces'] = async (W, now) => {
+  const a = await (await W.phone(now)).open('lead'), b = await (await W.phone(now)).open('lead2');
+  await Promise.all([a.run(() => { DB.mbo = DB.mbo.filter(r => r.id!=='k1'); saveDB(); }), b.run(setKr('comment', 'from b'))]); await wait(2500);
+  const k = await kr1(W); assert.ok(k===null || k.kr==='Train 45 teachers', JSON.stringify(k)); eq([a.errors, b.errors], [[], []]);
+};
+const book = rows => { const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'Sheet1'); return XLSX.write(wb, { type:'buffer', bookType:'xlsx' }); };
+const plus = (m, n) => { const d = new Date(m+'-15T00:00:00Z'); d.setUTCMonth(d.getUTCMonth()+n); return d.toISOString().slice(0, 7); };
+const HEAD = ['Objective No.','Objective','Key Result','Timeline','Status'], krs = async W => rows(await W.get('ngoData/n1/mbo')).filter(r => r.id!=='k1').map(r => r.kr+'|'+r.month).sort();
+T['a sheet without a month: Pulse asks, and saves nothing before'] = async (W, now) => {
+  const p = await (await W.phone(now)).open('pm'), t = p.tab, next = plus(W.month, 1), f = path.join(os.tmpdir(), W.ns+'.xlsx'); fs.writeFileSync(f, book([HEAD, [1,'Grow','Open 3 new centres',next+'-20',''], [1,'Grow','Visit 8 villages',next+'-25','']]));
+  await p.run(() => { v16LoadXlsx(); V14.how = 'file'; openMboUpload('n1'); }); await t.waitForFunction(() => typeof XLSX!=='undefined'); await t.setInputFiles('#v14Okr input[type=file]', f);
+  await t.getByText('Which month are these OKRs for?').waitFor(); assert.ok(await t.locator('#v7NgoBtn').isDisabled()); eq(await krs(W), []);
+  const known = await p.run(m => FY_MONTHS.includes(m), next), m = known ? next : W.month; await t.locator('#v46Which button', { hasText:await p.run(x => monthLong(x), m) }).click();
+  await t.locator('#v7NgoBtn:not([disabled])').click(); await until('saved in the chosen month', async () => (await krs(W)).length===2); eq(await krs(W), ['Open 3 new centres|'+m, 'Visit 8 villages|'+m]); eq(p.errors, []); fs.unlinkSync(f);
+};
+T['a linked sheet: its Month column counts; without a month Refresh asks once'] = async (W, now) => {
+  const id = 'made_up_sheet_0000000001', last = plus(W.month, -1), long = m => new Date(m+'-15').toLocaleString('en-GB', { month:'short', year:'numeric', timeZone:'UTC' });
+  await W.put('tracker/meta/okrLinks', { ngo_n1:{ tgt:'ngo:n1', sid:id, month:last, at:last+'-02', by:'Manager Test' } });
+  W.sheets[id] = book([HEAD.concat('Month'), [1,'Grow','Open 3 new centres','','',long(W.month)]]);
+  const p = await (await W.phone(now)).open('pm'), t = p.tab; await p.run(() => v22Refresh()); await until('the row is in its own month', async () => (await krs(W)).join()==='Open 3 new centres|'+W.month);
+  W.sheets[id] = book([HEAD, [1,'Grow','Open 3 new centres','',''], [1,'Grow','Visit 8 villages','','']]); await p.run(() => { v4CloseSheet(); return v22Refresh(); }); await wait(500);
+  assert.ok(/doesn't say the month/.test(await p.text())); eq(await krs(W), ['Open 3 new centres|'+W.month]);
+  await t.getByRole('button', { name:'Open', exact:true }).click(); await t.getByText('Which month are these OKRs for?').waitFor(); await t.locator('#v46Which button', { hasText:await p.run(m => monthLong(m), W.month) }).click();
+  await t.locator('#v7NgoBtn:not([disabled])').click(); const both = 'Open 3 new centres|'+W.month+',Visit 8 villages|'+W.month; await until('saved', async () => (await krs(W)).join()===both); await wait(900);
+  W.sheets[id] = book([HEAD, [1,'Grow','Open 3 new centres','',''], [1,'Grow','Visit 8 villages','',''], [1,'Grow','Print 2 guides','','']]); await p.run(() => v22Refresh());
+  await until('it does not ask again this month', async () => (await krs(W)).length===3); eq(p.errors, []);
+};
 T['a later release waits while someone types'] = async (W, now) => {
   const p = await (await W.phone(now)).open('lead'), same = () => p.run(() => window.__same===1).catch(() => false); p.version = 'V999.0';
   await p.run(() => { window.__same = 1; openDebitForm('n1', 'd1'); }); await p.tab.fill('#dfNote', 'half a sentence'); await p.run(() => v34Check(true)); await wait(2500);

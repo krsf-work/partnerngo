@@ -1,5 +1,10 @@
 # Changelog
 
+## V77.46: OKRs keep both people's changes, and go into the right month
+- Two people can change the same key result or NGO action at the same time: both changes are kept. If both changed the same thing, Pulse shows the two and asks.
+- A sheet that does not say the month: Pulse asks "Which month are these OKRs for?" before anything is saved. The month is no longer filled in beforehand.
+- Linked sheets: a Month column is used (2026-12, Dec 2026, December or a date). Without any month, Refresh asks again in a new month, or when most dates are in another month.
+
 ## V77.45 — 2026-12-25
 
 - Fixed: NGO key results and action items changed with a weak or missing connection could go back to the old value when someone else changed something in the same moments. Changes made here now stay until they are saved, and the other person's change comes in as well.
