@@ -1,6 +1,6 @@
 const assert = require('assert'), { loadFns } = require('./harness');
 const FY = ['2026-04','2026-05','2026-06','2026-07','2026-08','2026-09','2026-10','2026-11','2026-12','2027-01','2027-02','2027-03'];
-const f = loadFns(['v46Month','v46RowMonth','v46Hint','v46Ask','pickCol','tmParseDate','tmSerialToIso','tmIsoOf','tmWeekOfMonth','TM_MONTHS'], { FY_MONTHS:FY, TODAY_MONTH:'2027-01' }), F = f.F || f;
+const f = loadFns(['v46Month','v47Near','v46RowMonth','v46Hint','v46Ask','pickCol','tmParseDate','tmSerialToIso','tmIsoOf','tmWeekOfMonth','TM_MONTHS'], { OPEN_MONTHS:FY, TODAY_MONTH:'2027-01' }), F = f.F || f;
 const M = { '2026-12':'2026-12', 'Dec 2026':'2026-12', "Dec'26":'2026-12', 'December':'2026-12', 'january':'2027-01', 'Jan-27':'2027-01', '2027-01-05':'2027-01', 'Sept 2026':'2026-09',
   '':'', '45':'', '2026-13':'', 'Marketing':'', 'May be later':'', 'Decide':'', '46000':'', 'Q3':'' };
 Object.keys(M).forEach(k => assert.strictEqual(F.v46Month(k), M[k], k));

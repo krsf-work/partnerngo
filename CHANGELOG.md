@@ -1,5 +1,15 @@
 # Changelog
 
+## V77.47: the new financial year
+- Pulse moves to the new financial year by itself on 1 April, every year. Until now the months ended with March 2027.
+- Each NGO has a budget per year. The 2026-27 budgets stay where they are; a later year is stored next to them.
+- From 1 March, Finance has a switch between the years. Reports and the Excel files follow it. All other pages show the current year.
+- A new year starts without a budget. "Copy last year" fills the form; nothing is saved before Save.
+- A debit note counts in the year of its month: in April a March bill still goes to the old year and is checked against that budget. Unpaid notes of the old year stay in the waiting list.
+- Debit note numbers can start again in a new year. The same number twice in one year is still refused.
+- Fixed: the first budget entered for an NGO that had none is now saved.
+- April OKRs can be added from 1 March. A budget workbook of another year is not read into the year on screen.
+
 ## V77.46: OKRs keep both people's changes, and go into the right month
 - Two people can change the same key result or NGO action at the same time: both changes are kept. If both changed the same thing, Pulse shows the two and asks.
 - A sheet that does not say the month: Pulse asks "Which month are these OKRs for?" before anything is saved. The month is no longer filled in beforehand.

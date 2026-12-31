@@ -17,7 +17,7 @@ async function api(url, method, body){
 
 /* one made-up foundation with its own database, so tests can run side by side */
 class World {
-  constructor(name){ this.name = name = name+'-'+process.pid; this.ns = 'demo-sahkar-'+name; this.phones = []; this.outside = new Set(); this.sheets = {}; }
+  constructor(name){ this.name = name = name+'-'+process.pid; this.ns = 'demo-sahkar-'+name; this.phones = []; this.outside = new Set(); this.sheets = {}; this.day = process.env.PULSE_DAY || ''; }
   url(p){ return `${DBH}/${p}.json?ns=${this.ns}`; }
   get(p){ return api(this.url(p), 'GET'); }
   put(p, v){ return api(this.url(p), 'PUT', v); }
@@ -27,7 +27,12 @@ class World {
     await api(`${DBH}/.settings/rules.json?ns=${this.ns}`, 'PUT', JSON.parse(fs.readFileSync(path.join(__dirname, '../../database.rules.json'), 'utf8')));
     const uid = {};
     for(const u of ['lead', 'lead2', 'pm', 'ngo']) uid[u] = (await api(AUTH+'/identitytoolkit.googleapis.com/v1/accounts:signUp?key=fake', 'POST', { email:this.mail(u), password:'made-up-123' })).localId;
-    const now = new Date(Date.now()+5.5*3600e3).toISOString(), M = this.month = now.slice(0, 7), y = +M.slice(0, 4), m = +M.slice(5);
+    this.uid = uid; return this.seed();
+  }
+  /* the same made-up foundation on another day: Pulse then believes it is that day */
+  at(day){ this.day = day; return this.seed(); }
+  async seed(){
+    const uid = this.uid, now = this.day || new Date(Date.now()+5.5*3600e3).toISOString(), M = this.month = now.slice(0, 7), y = +M.slice(0, 4), m = +M.slice(5), fy = m>3 ? y : y-1; this.bud = fy>2026 ? 'n1~'+fy : 'n1';
     const deb = i => ({ id:'d'+i, ngoId:'n1', dnNo:'DB-0'+i, amount:i*100, month:M, category:'Salary', date:M+'-05', note:'', status:'Under review by Program Team', scrolls:[{ scrollId:'S'+i, amount:i*100 }], history:[] });
     this.plan = [200, 0, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100];
     await this.put('', {
@@ -35,7 +40,7 @@ class World {
         users:[{ id:'l1', role:'Programme', name:'Asha Test', username:'lead', ngoIds:['n1'], authUid:uid.lead }, { id:'l2', role:'Programme', name:'Ravi Test', username:'lead2', ngoIds:['n1'], authUid:uid.lead2 }, { id:'pm', role:'PM', name:'Manager Test', username:'pm', authUid:uid.pm }],
         ngos:[{ id:'n1', short:'MT1', name:'Made-up Trust One', partnership:'Active' }, { id:'n2', short:'MT2', name:'Made-up Trust Two', partnership:'Active' }],
         debits:[deb(1), deb(2), deb(3)],
-        budgets:{ n1:{ totalAnnual:1200, monthlyPlan:this.plan, annual:{ Salary:600, Programme:600 }, salaryPlan:this.plan.map(v=>v/2), otherPlan:this.plan.map(v=>v/2) } },
+        budgets:{ [this.bud]:{ totalAnnual:1200, monthlyPlan:this.plan, annual:{ Salary:600, Programme:600 }, salaryPlan:this.plan.map(v=>v/2), otherPlan:this.plan.map(v=>v/2) } },
         meta:{ fyLabel:'FY '+(m>3 ? y : y-1)+'-'+String((m>3 ? y : y-1)+1).slice(2) },
         flagged:{ f1:{ id:'f1', subject:'Debit note from Made-up Trust One', sender:'a@example.test', fileName:'made-up.pdf' } },
         teamMbo:[{ id:'t1', ownerId:'l1', type:'kr', month:M, objNum:'1', objective:'Grow', title:'Visit three villages', status:'', deadline:M+'-28' }] },
@@ -82,6 +87,7 @@ class Phone {
   /* the shipped page with only the addresses changed */
   page(h){
     const swap = (a, b) => { const n = h.replace(a, b); if(n===h) throw Error('the page no longer has: '+a); h = n; };
+    if(this.world.day){ swap('const TODAY = new Date();', `const TODAY = new Date('${this.world.day}T11:00:00');`); swap('function v28NewDay(){ return', 'function v28NewDay(){ return false &&'); }
     swap(/window\.FIREBASE_CONFIG = \{[\s\S]*?\};/, `window.FIREBASE_CONFIG = { apiKey:"fake", projectId:"demo-sahkar", appId:"x", messagingSenderId:"1", databaseURL:"${DBH}?ns=${this.world.ns}" };`);
     swap('fb.auth = firebase.auth();', `fb.auth = firebase.auth(); if(!window.__emu){ window.__emu = 1; fb.auth.useEmulator("${AUTH}", { disableWarnings:true }); }`);
     swap("connect-src 'self'", `connect-src 'self' ${DBH} ${DBH.replace('http', 'ws')} ${AUTH}`);

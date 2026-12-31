@@ -7,7 +7,7 @@ const J = v => JSON.parse(JSON.stringify(v));
 function save(note, was, form, opts){
   opts = opts || {};
   const DB = { debits:note ? [note] : [], budgets:{} }; let out = null;
-  const F = loadFns(['saveDebit','toArr','stableJson','DN_STATUS','DN_STATUS_DEFAULT'], { DB, ME:{ name:'Me' }, TODAY_ISO:'2026-12-25', FY_MONTHS:['2026-12'],
+  const F = loadFns(['saveDebit','toArr','stableJson','DN_STATUS','DN_STATUS_DEFAULT','fyOf','fyKey','fyShort','FY_FIRST'], { DB, ME:{ name:'Me' }, TODAY_ISO:'2026-12-25', FY:2026, FY_LAST:2026,
     window:{ _dfWas:was }, blockIfCantEditNgo:()=>false, readScrollLines:()=>form.lines, toast(t){ throw Error(t); }, stamp:()=>'now', fmtRsFull:n=>'₹'+n,
     el:id=>({ value:form[id] || '' }), document:{ querySelector:()=>({ value:form.status }) }, commitDebit:(n,e,o)=>{ out = o; } });
   F.saveDebit('n1', note ? note.id : ''); return J(out);
@@ -39,7 +39,7 @@ const form = { dfMonth:'2026-12', dfCat:'Salary', dfNo:'DB-07', dfUrl:'', dfDate
 }
 /* the same number twice for one NGO */
 {
-  const DB = { debits:[{ id:'a', ngoId:'n1', dnNo:'DB-07' },{ id:'b', ngoId:'n1', dnNo:' db-07' },{ id:'c', ngoId:'n2', dnNo:'DB-07' }] }, F = loadFns(['v45SameNo'], { DB });
+  const DB = { debits:[{ id:'a', ngoId:'n1', dnNo:'DB-07' },{ id:'b', ngoId:'n1', dnNo:' db-07' },{ id:'c', ngoId:'n2', dnNo:'DB-07' }] }, F = loadFns(['v45SameNo','fyOf','FY_FIRST'], { DB });
   assert.strictEqual(F.v45SameNo('n1', 'DB-07').length, 2); assert.strictEqual(F.v45SameNo('n2', 'DB-07'), null);
 }
 /* a yearly amount stays exactly what was typed */
@@ -58,7 +58,7 @@ const form = { dfMonth:'2026-12', dfCat:'Salary', dfNo:'DB-07', dfUrl:'', dfDate
 {
   const ask = waiting => { let q = 0, out = 0;
     const DB = { debits:[{ id:'x', ngoId:'n1', month:'2026-12', dnNo:'DB-01', amount:800, pendingReview:waiting }], budgets:{ n1:{ totalAnnual:1000 } } };
-    const F = loadFns(['saveDebit','toArr','stableJson','DN_STATUS','DN_STATUS_DEFAULT','dnCounts'], { DB, ME:{ name:'Me' }, TODAY_ISO:'2026-12-25', FY_MONTHS:['2026-12'], window:{}, blockIfCantEditNgo:()=>false,
+    const F = loadFns(['saveDebit','toArr','stableJson','DN_STATUS','DN_STATUS_DEFAULT','fyOf','fyKey','fyShort','FY_FIRST','dnCounts'], { DB, ME:{ name:'Me' }, TODAY_ISO:'2026-12-25', FY:2026, FY_LAST:2026, window:{}, blockIfCantEditNgo:()=>false,
       readScrollLines:()=>form.lines, toast(t){ throw Error(t); }, stamp:()=>'now', fmtRsFull:n=>'₹'+n, esc:x=>x, ngoById:()=>({ short:'N' }), confirmAction(){ q++; }, el:id=>({ value:form[id] || '' }), document:{ querySelector:()=>({ value:review }) }, commitDebit(){ out++; } });
     F.saveDebit('n1', ''); return [q, out]; };
   assert.deepStrictEqual(ask(true), [0,1]); assert.deepStrictEqual(ask(false), [1,0]);
@@ -67,7 +67,7 @@ const form = { dfMonth:'2026-12', dfCat:'Salary', dfNo:'DB-07', dfUrl:'', dfDate
 {
   const plan = [100,0,300,0,0,0,0,0,0,0,0,600], old = { annual:{ Salary:400, Travel:600 }, totalAnnual:1000, monthlyPlan:plan, salaryPlan:[0,0,300,0,0,0,0,0,0,0,0,100], otherPlan:[100,0,0,0,0,0,0,0,0,0,0,500] };
   const go = (annual, split) => { const DB = { budgets:{ n1:J(old) } }; let saves = 0;
-    const F = loadFns(['saveBudgetPlan','v45Fit'], { DB, ME:{ name:'Me' }, TODAY_ISO:'2026-12-25', FY_MONTHS:Array.from({ length:12 }, (_,i)=>'m'+i), BUDGET_CATS:['Salary','Programme','Travel','Other'], window:{ _bgGridDirty:false },
+    const F = loadFns(['saveBudgetPlan','v45Fit','fyKey','v47Last','FY_FIRST'], { DB, FY:2026, ME:{ name:'Me' }, TODAY_ISO:'2026-12-25', FY_MONTHS:Array.from({ length:12 }, (_,i)=>'m'+i), BUDGET_CATS:['Salary','Programme','Travel','Other'], window:{ _bgGridDirty:false },
       el:id=>({ bgAnnual:{ value:String(annual) }, bgSplit:{ value:split }, bbS0:{ value:'' } })[id] || null, saveDB:async()=>{ saves++; }, closeModal(){}, render(){}, toast(){}, ngoById:()=>({ short:'N' }) });
     F.saveBudgetPlan('n1'); return { b:J(DB.budgets.n1), saves }; };
   const same = go(1000, 'keep'); assert.strictEqual(same.saves, 0); assert.deepStrictEqual(same.b, old);
@@ -78,7 +78,7 @@ const form = { dfMonth:'2026-12', dfCat:'Salary', dfNo:'DB-07', dfUrl:'', dfDate
 (async () => {
   for(const how of ['accept','cancel']){
     const moves = [], W = {}, DB = { debits:[], ngos:[{ id:'n1', short:'MT1' }], flagged:{ f1:{ id:'f1', url:'u', fileName:'a.pdf' } } };
-    const F = loadFns(['acceptFlaggedGo','commitDebit','closeModal','v45SameNo'], { DB, ME:{ name:'Me' }, TODAY_ISO:'2026-12-25', window:W, _lastFocus:null, el:()=>({ value:'n1', classList:{ remove(){} } }), setTimeout(){},
+    const F = loadFns(['acceptFlaggedGo','commitDebit','closeModal','v45SameNo','fyOf','FY_FIRST'], { DB, ME:{ name:'Me' }, TODAY_ISO:'2026-12-25', window:W, _lastFocus:null, el:()=>({ value:'n1', classList:{ remove(){} } }), setTimeout(){},
       openDebitForm(){}, saveDB:async()=>true, render(){}, toast(){}, debitToast:()=>'', genId:()=>'d1', monthLong:m=>m, ngoById:()=>DB.ngos[0], fb:{ db:{ ref:()=>({ set:async m=>{ moves.push(m); } }) } } });
     F.acceptFlaggedGo('f1');
     if(how==='cancel') F.closeModal();

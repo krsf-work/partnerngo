@@ -49,10 +49,10 @@ T['flagged email: accepted once, then off the list'] = async (W, now) => {
   assert.strictEqual((await W.get('tracker/flagged/f1')).dismissed, true); assert.strictEqual(rows(await W.get('tracker/debits')).filter(d => d.dnNo==='DB-79').length, 1);
 };
 T['budget plan: unchanged stays, a new total adds up'] = async (W, now) => {
-  const p = await (await W.phone(now)).open('pm'), plan = async () => { const v = await W.get('tracker/budgets/n1/monthlyPlan'); return Array.from({ length:12 }, (_, i) => +v[i] || 0); };
+  const p = await (await W.phone(now)).open('pm'), plan = async () => { const v = await W.get('tracker/budgets/'+W.bud+'/monthlyPlan'); return Array.from({ length:12 }, (_, i) => +v[i] || 0); };
   await p.run(() => openBudgetUpload('n1')); await p.saved(() => saveBudgetPlan('n1')); eq(await plan(), W.plan);
   await p.run(() => openBudgetUpload('n1')); await p.tab.fill('#bgAnnual', '2401'); await p.saved(() => saveBudgetPlan('n1'));
-  const n = await plan(); assert.strictEqual(n.reduce((a, b) => a+b, 0), 2401); assert.strictEqual(n[1], 0); assert.strictEqual(await W.get('tracker/budgets/n1/totalAnnual'), 2401);
+  const n = await plan(); assert.strictEqual(n.reduce((a, b) => a+b, 0), 2401); assert.strictEqual(n[1], 0); assert.strictEqual(await W.get('tracker/budgets/'+W.bud+'/totalAnnual'), 2401);
 };
 T['OKR sheet uploaded twice: no copies, ticks stay'] = async (W, now) => {
   const p = await (await W.phone(now)).open('pm'), f = path.join(os.tmpdir(), W.ns+'.xlsx'), wb = XLSX.utils.book_new();
@@ -131,7 +131,7 @@ T['a sheet without a month: Pulse asks, and saves nothing before'] = async (W, n
   const p = await (await W.phone(now)).open('pm'), t = p.tab, next = plus(W.month, 1), f = path.join(os.tmpdir(), W.ns+'.xlsx'); fs.writeFileSync(f, book([HEAD, [1,'Grow','Open 3 new centres',next+'-20',''], [1,'Grow','Visit 8 villages',next+'-25','']]));
   await p.run(() => { v16LoadXlsx(); V14.how = 'file'; openMboUpload('n1'); }); await t.waitForFunction(() => typeof XLSX!=='undefined'); await t.setInputFiles('#v14Okr input[type=file]', f);
   await t.getByText('Which month are these OKRs for?').waitFor(); assert.ok(await t.locator('#v7NgoBtn').isDisabled()); eq(await krs(W), []);
-  const known = await p.run(m => FY_MONTHS.includes(m), next), m = known ? next : W.month; await t.locator('#v46Which button', { hasText:await p.run(x => monthLong(x), m) }).click();
+  const known = await p.run(m => OPEN_MONTHS.includes(m), next), m = known ? next : W.month; await t.locator('#v46Which button', { hasText:await p.run(x => monthLong(x), m) }).click();
   await t.locator('#v7NgoBtn:not([disabled])').click(); await until('saved in the chosen month', async () => (await krs(W)).length===2); eq(await krs(W), ['Open 3 new centres|'+m, 'Visit 8 villages|'+m]); eq(p.errors, []); fs.unlinkSync(f);
 };
 T['a linked sheet: its Month column counts; without a month Refresh asks once'] = async (W, now) => {
@@ -152,6 +152,48 @@ T['a later release waits while someone types'] = async (W, now) => {
   assert.ok(await same(), 'reloaded while typing'); assert.strictEqual(await p.tab.inputValue('#dfNote'), 'half a sentence');
   await p.run(() => { closeModal(); document.activeElement && document.activeElement.blur(); v34Check(true); }).catch(() => {}); await until('it reloads when free', async () => !(await same())); await p.ready();
 };
+T['a first budget for an NGO without one is saved, also after Clear budget'] = async (W, now) => {
+  const key = W.bud.replace('n1', 'n2'), p = await (await W.phone(now)).open('pm'), set = async v => { await p.run(() => openBudgetUpload('n2')); await p.tab.fill('#bgAnnual', v); await p.saved(() => saveBudgetPlan('n2')); assert.strictEqual(await W.get('tracker/budgets/'+key+'/totalAnnual'), +v); };
+  await set('777'); await p.run(() => clearBudget('n2')); await p.tab.locator('#confirmModal').getByRole('button', { name:'Clear budget' }).click(); await until('cleared', async () => !(await W.get('tracker/budgets/'+key))); await wait(900);
+  await p.close(); await p.open(); await set('888'); eq(p.errors, []);
+};
+/* the change of the financial year, on made-up days */
+const dn = (i, no, month, amount, status) => ({ id:'y'+i, ngoId:'n1', dnNo:no, amount, month, category:'Programme', date:month+'-05', note:'', status, scrolls:[{ scrollId:'S', amount }] }), PAID = 'Payment released', WAIT = 'Under review by Program Team';
+const big = async p => (await p.tab.locator('.v-sumblock').innerText()).replace(/\s+/g, ' ');
+T['1 March: next year opens, its budget starts empty and can be copied, this year stays'] = async (W, now) => {
+  await W.at('2027-02-28'); let p = await (await W.phone(now)).open('pm'); await p.run(() => go('money')); assert.strictEqual(await p.tab.locator('#fySwitch').count(), 0); await p.close();
+  await W.at('2027-03-01'); const was = await W.get('tracker/budgets/n1'); p = await (await W.phone(now)).open('pm'); const t = p.tab;
+  await p.run(() => go('money')); assert.ok(/of ₹1,?200|1\.2/.test(await big(p)), await big(p)); await t.locator('#fySwitch button', { hasText:'2027-28' }).click(); assert.ok(/no budget yet/.test(await big(p)));
+  await p.run(() => openBudgetUpload('n1')); assert.strictEqual(await t.inputValue('#bgAnnual'), ''); await t.getByRole('button', { name:'Copy last year' }).click(); assert.strictEqual(await W.get('tracker/budgets/n1~2027'), null);
+  await p.saved(() => saveBudgetPlan('n1')); let b = await W.get('tracker/budgets/n1~2027'); eq([b.totalAnnual, b.monthlyPlan[0], b.annual.Salary, b.annual.Programme], [1200, 200, 600, 600]); eq(await W.get('tracker/budgets/n1'), was);
+  await p.run(() => clearBudget('n1')); await t.locator('#confirmModal').getByRole('button', { name:'Clear budget' }).click(); await until('cleared', async () => !(await W.get('tracker/budgets/n1~2027'))); await wait(900); eq(await W.get('tracker/budgets/n1'), was);
+  await p.run(() => openBudgetUpload('n1')); await t.getByRole('button', { name:'Copy last year' }).click(); await t.fill('#bgAnnual', '2400'); await p.saved(() => saveBudgetPlan('n1'));   // only the yearly amount changed
+  b = await W.get('tracker/budgets/n1~2027'); eq([b.totalAnnual, b.monthlyPlan[0], +b.monthlyPlan[1] || 0], [2400, 400, 0]); eq(await W.get('tracker/budgets/n1'), was);
+  await p.run(() => go('home')); eq(await p.run(() => [FY, CUR_MONTH, FY_END]), [2026, '2027-03', '2027-03']);
+  assert.ok(await p.run(() => OPEN_MONTHS.includes('2027-04') && monthOpts('2027-03').includes('value="2027-04"'))); eq(p.errors, []);
+};
+T['April: a late March bill counts in the old year, numbers start again'] = async (W, now) => {
+  await W.at('2027-04-15'); await W.put('tracker/budgets', { n1:{ totalAnnual:1000, monthlyPlan:Array(12).fill(80), annual:{ Programme:1000 } }, 'n1~2027':{ totalAnnual:5000, monthlyPlan:Array(12).fill(400), annual:{ Programme:5000 } } });
+  await W.put('tracker/debits', [dn(1, 'DB-01', '2026-06', 700, PAID), dn(2, 'DB-02', '2027-03', 200, WAIT)]); const before = await W.get('tracker/budgets');
+  const p = await (await W.phone(now)).open('lead'), t = p.tab, list = async () => rows(await W.get('tracker/debits')), add = async (no, m, a) => { await p.run(() => openDebitForm('n1', null)); await t.fill('#dfNo', no); await t.selectOption('#dfMonth', m); await t.fill('.sc-id', 'S'); await t.fill('.sc-amt', a); await p.saved(() => saveDebit('n1', '')); };
+  await add('DB-01', '2027-04', '900'); assert.strictEqual(await t.locator('#confirmBg.show').count(), 0); assert.strictEqual((await list()).length, 3);   // same number, new year, within the new budget
+  await add('DB-01', '2027-04', '5'); assert.strictEqual((await list()).length, 3); await p.run(() => closeModal());                                        // twice in one year is refused
+  await add('DB-03', '2027-03', '300'); assert.ok(/2026-27/.test(await t.locator('#confirmModal').innerText())); await t.locator('#confirmModal').getByRole('button', { name:'Save anyway' }).click();
+  await until('the March bill is saved', async () => (await list()).some(d => d.dnNo==='DB-03' && d.month==='2027-03'));
+  await p.run(() => go('money')); let s = await big(p); assert.ok(/₹900/.test(s) && /18% used/.test(s) && /\b3 debit notes waiting/.test(s), s);           // unpaid bills of the old year stay in sight
+  await t.locator('#fySwitch button', { hasText:'2026-27' }).click(); s = await big(p); assert.ok(/120% used/.test(s) && /\b2 debit notes waiting/.test(s), s);
+  await p.run(() => go('debits')); assert.ok((await p.text()).includes('DB-02')); await p.run(() => go('home')); assert.strictEqual(await p.run(() => FY), 2027);
+  eq(await W.get('tracker/budgets'), before); eq(p.errors, []);
+};
+T['the budget workbook goes back only into its own year'] = async (W, now) => {
+  await W.at('2027-04-02'); await W.put('tracker/budgets', { n1:{ totalAnnual:1200, monthlyPlan:Array(12).fill(100), salaryPlan:Array(12).fill(40), otherPlan:Array(12).fill(60), annual:{ Salary:480, Programme:720 } } });
+  const before = await W.get('tracker/budgets'), p = await (await W.phone(now)).open('pm'), t = p.tab, f = path.join(os.tmpdir(), W.ns+'-book.xlsx'); await p.run(() => { v16LoadXlsx(); }); await t.waitForFunction(() => typeof XLSX!=='undefined');
+  const pick = async y => { await p.run(() => { closeModal(); go('budget'); }); await t.locator('#fySwitch button', { hasText:y }).click(); }, load = async () => { await p.run(() => openBudgetBookImport()); await t.setInputFiles('#bbFile', f); await wait(600); };
+  await pick('2026-27'); const [d] = await Promise.all([t.waitForEvent('download'), p.run(() => { exportBudgetBook(); })]); assert.ok(d.suggestedFilename().includes('2026-27')); await d.saveAs(f);
+  await pick('2027-28'); await load(); assert.ok(/This workbook is for 2026-27/.test(await t.locator('#bbPrev').innerText())); assert.ok(await t.locator('#bbApplyBtn').isDisabled()); eq(await W.get('tracker/budgets'), before);
+  await pick('2026-27'); await load(); assert.ok(!(await t.locator('#bbApplyBtn').isDisabled()), await t.locator('#bbPrev').innerText()); await p.saved(() => bbApplyImport()); const b = await W.get('tracker/budgets');
+  eq([b.n1.totalAnnual, b.n1.monthlyPlan, Object.keys(b).filter(k => /~/.test(k))], [1200, Array(12).fill(100), []]); fs.unlinkSync(f); eq(p.errors, []);
+};
 /* updates: once for every earlier version */
 T.updates = {
   'closed and opened again: new version, data the same': async (W, now, old) => {
@@ -166,5 +208,17 @@ T.updates = {
     eq([await p.version_(), await p.tab.inputValue('#dfNote')], [was, 'half a sentence']);
     await p.run(() => { closeModal(); document.activeElement && document.activeElement.blur(); v34Check(true); }).catch(() => {}); await until('the new version opens', async () => await p.version_()===next, 25000); await p.ready();
     assert.strictEqual((await W.debit('d2')).note, 'saved before the update'); assert.strictEqual((await W.debit('d1')).note, '');
+  },
+  'this year looks and adds up the same as before': async (W, now, old) => {
+    await W.at('2026-12-31'); await W.put('tracker/debits', [dn(1, 'DB-01', '2026-04', 100, PAID), dn(2, 'DB-02', '2026-11', 250, WAIT), dn(3, 'DB-03', '2026-12', 330, PAID), Object.assign(dn(4, 'DB-04', '2026-12', 70, WAIT), { pendingReview:true })]);
+    const see = async dir => { const p = await (await W.phone(dir)).open('pm'), out = {};
+      for(const pg of ['dash','money','budget','debits','ngo:overview','ngo:budget','ngo:debits','ngo2:money']) out[pg] = await p.run(async x => { const [a, b] = x.split(':'); if(a==='ngo') NGO_TAB = b; if(a==='ngo2') V4.ngoTab.n1 = b; go(a, b ? 'n1' : undefined); await new Promise(r => setTimeout(r, 900)); return document.getElementById('content').innerText; }, pg);
+      out.form = await p.run(() => { openDebitForm('n1', null); return [...document.querySelectorAll('#dfMonth option')].map(o => o.value+o.selected).join(); }); eq(p.errors, []); return out; };
+    const a = await see(old), b = await see(now); Object.keys(a).forEach(k => assert.strictEqual(b[k], a[k], 'page '+k));
+  },
+  'an older version left open cannot touch the budget of the next year': async (W, now, old) => {
+    await W.at('2027-04-02'); await W.put('tracker/budgets', { n1:{ totalAnnual:1200, monthlyPlan:Array(12).fill(100), annual:{ Programme:1200 } }, 'n1~2027':{ totalAnnual:4800, monthlyPlan:Array(12).fill(400), salaryPlan:Array(12).fill(100), otherPlan:Array(12).fill(300), annual:{ Salary:1200, Programme:3600 } } }); const next = await W.get('tracker/budgets/n1~2027');
+    const p = await (await W.phone(old)).open('pm'); await p.run(() => openBudgetUpload('n1')); await p.tab.fill('#bgAnnual', '2400'); await p.saved(() => saveBudgetPlan('n1'));
+    assert.strictEqual(await W.get('tracker/budgets/n1/totalAnnual'), 2400); eq(await W.get('tracker/budgets/n1~2027'), next);
   }
 };

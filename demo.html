@@ -2435,9 +2435,12 @@ textarea.v7-qa-in{resize:vertical;min-height:84px}
    ================================================================= */
 
 /* ---------- constants ---------- */
-const FY_MONTHS = ["2026-04","2026-05","2026-06","2026-07","2026-08","2026-09",
-                    "2026-10","2026-11","2026-12","2027-01","2027-02","2027-03"];
-const FY_END = FY_MONTHS[FY_MONTHS.length-1];   // last month of the financial year
+/* V77.47: a financial year is named by the year it starts in. FY is the one the
+   Finance pages show; FY_MONTHS, FY_END and CUR_MONTH go with it (see fySet). */
+const FY_FIRST = 2026;                          // the first year in Pulse
+function fyOf(m){ return /^\d{4}-\d\d/.test(m||"") ? +m.slice(0,4) - (+m.slice(5,7)<4 ? 1 : 0) : FY_FIRST; }
+function fyMonths(y){ return Array.from({ length:12 }, (_,i)=>(i<9 ? y : y+1)+"-"+String((i+3)%12+1).padStart(2,"0")); }
+function fyShort(y){ return y+"-"+String(y+1).slice(2); }
 const MONTH_NAMES = {1:"Jan",2:"Feb",3:"Mar",4:"Apr",5:"May",6:"Jun",
                      7:"Jul",8:"Aug",9:"Sep",10:"Oct",11:"Nov",12:"Dec"};
 /* real "today", computed once at boot — no hardcoded dates anywhere else.
@@ -2447,6 +2450,47 @@ const MONTH_NAMES = {1:"Jan",2:"Feb",3:"Mar",4:"Apr",5:"May",6:"Jun",
 const TODAY = new Date();
 const TODAY_ISO = TODAY.getFullYear()+"-"+String(TODAY.getMonth()+1).padStart(2,"0")+"-"+String(TODAY.getDate()).padStart(2,"0");  // e.g. 2026-05-17
 const TODAY_MONTH = TODAY_ISO.slice(0,7);                   // e.g. 2026-05
+const FY_NOW = Math.max(FY_FIRST, fyOf(TODAY_MONTH));
+/* the coming year opens on 1 March, for its budgets and April OKRs */
+const FY_LAST = TODAY_MONTH===FY_NOW+1+"-03" ? FY_NOW+1 : FY_NOW;
+let FY = FY_NOW, FY_MONTHS = fyMonths(FY), FY_END = FY_MONTHS[11];
+/* months a new entry can have: last year (late bills), this year, and the coming one once open */
+const OPEN_MONTHS = [FY_NOW-1, FY_NOW, FY_NOW+1].filter(y=>y>=FY_FIRST && y<=FY_LAST).reduce((a,y)=>a.concat(fyMonths(y)), []);
+function fyName(y){ return "FY "+fyShort(y||FY); }
+function monthOpts(sel, none){
+  const ms = !sel || OPEN_MONTHS.includes(sel) ? OPEN_MONTHS : [sel].concat(OPEN_MONTHS);
+  const o = m=>`<option value="${esc(m)}" ${m===sel?'selected':''}>${monthLong(m)}</option>`;
+  const ys = [...new Set(ms.map(fyOf))].sort((a,b)=>(b===FY_NOW)-(a===FY_NOW) || b-a);
+  return (none ? `<option value="">${esc(none)}</option>` : "")
+    + (ys.length<2 ? ms.map(o).join("") : ys.map(y=>`<optgroup label="${fyName(y)}">${ms.filter(m=>fyOf(m)===y).map(o).join("")}</optgroup>`).join(""));
+}
+/* one budget per NGO and year. The first year keeps the plain NGO id, so nothing
+   saved before is moved, and an older version of Pulse cannot write over a later year. */
+function fyKey(ngoId, y){ y = y||FY; return y===FY_FIRST ? ngoId : ngoId+"~"+y; }
+function fySet(y){
+  if(y===FY) return;
+  FY = y; FY_MONTHS = fyMonths(y); FY_END = FY_MONTHS[11];
+  CUR_MONTH = y===FY_NOW ? FY_CUR || liveReportingMonth() : y<FY_NOW ? FY_END : FY_MONTHS[0];
+}
+let FY_CUR = "";                                // the reporting month of this year, set at sign-in
+function fyPick(y){ fySet(y); V4.moneyMore = false; render(); }
+/* the pages that follow the year switch; everywhere else it is always this year */
+function fyPage(){
+  return CUR_PAGE==="money" || CUR_PAGE==="budget" || CUR_PAGE==="debits"
+    || (CUR_PAGE==="ngo2" && V4.ngoTab[PAGE_ARG]==="money") || (CUR_PAGE==="ngo" && (NGO_TAB==="budget" || NGO_TAB==="debits"));
+}
+function fySwitch(){
+  if(FY_LAST===FY_FIRST) return "";
+  const ys = []; for(let y = FY_FIRST; y<=FY_LAST; y++) ys.push(y);
+  return `<div class="v-seg" role="group" aria-label="Financial year" id="fySwitch" style="margin:4px 0 14px">${ys.map(y=>
+    `<button class="${y===FY?"on":""}" aria-pressed="${y===FY}" onclick="fyPick(${y})">${fyShort(y)}</button>`).join("")}</div>`;
+}
+/* debit notes of the year on screen. This year also shows older ones that are still unpaid. */
+function fyDn(d){
+  const y = Math.max(FY_FIRST, fyOf(d.month));
+  return y===FY || (FY===FY_NOW && y<FY && (d.status||DN_STATUS_DEFAULT)!=="Payment released");
+}
+
 /* the live reporting month = current calendar month if inside the FY,
    otherwise clamped to the nearest FY month */
 function liveReportingMonth(){
@@ -3397,7 +3441,7 @@ function v45Part(p){
   if(NGO_SPLIT_PARTS.indexOf(p)>=0) return ME.role==="NGO" || canWriteNgoData();
   return ME.role!=="NGO" && canWritePart(p);
 }
-function v45Ngo(e){ return (e.m || e.b || {}).ngoId || (/^(budgets|scorecards|ngos)$/.test(e.p) ? e.k : ""); }
+function v45Ngo(e){ return (e.m || e.b || {}).ngoId || (/^(budgets|scorecards|ngos)$/.test(e.p) ? e.k.split("~")[0] : ""); }
 function v45Diff(){
   if(DB_PARTS.some(p=>_lastSynced[p]==="__force__")) return [];   // a backup is being restored
   const out = [], was = {}, at = Date.now();
@@ -3445,7 +3489,7 @@ function v45News(e){   // comments on a diary day that are not there yet
 }
 function v45Twin(e){   // a new debit note whose number someone else has logged meanwhile
   const k = s=>String(s||"").trim().toLowerCase();
-  return e.p==="debits" && !e.b && e.m ? (DB.debits||[]).find(d=>d && d.id!==e.k && d.ngoId===e.m.ngoId && k(d.dnNo)===k(e.m.dnNo)) : null;
+  return e.p==="debits" && !e.b && e.m ? (DB.debits||[]).find(d=>d && d.id!==e.k && d.ngoId===e.m.ngoId && fyOf(d.month)===fyOf(e.m.month) && k(d.dnNo)===k(e.m.dnNo)) : null;
 }
 function v45May(e){
   if(!v45Part(e.p)) return false;
@@ -3523,7 +3567,7 @@ function v45Side(v, keys, same){
 function v45What(e){
   const r = e.m || e.b || {}, ng = ngoById(v45Ngo(e)), at = ng ? " · "+(ng.short || ng.name) : "", cut = s=>String(s||"").slice(0, 90);
   return ({ debits:"Debit note "+cut(r.dnNo)+at, mbo:"OKR"+at+": "+cut(r.kr || r.objective), tasks:"Task"+at+": "+cut(r.title), teamMbo:"OKR: "+cut(r.title), ngos:"NGO "+cut(r.short || r.name),
-    bigBets:"Milestone"+at+": "+cut(r.title), budgets:"Budget"+at, scorecards:"Scorecard"+at, documents:"Document"+at+": "+cut(r.name), refFiles:"File: "+cut(r.label), flagged:"Flagged email: "+cut(r.subject || r.fileName),
+    bigBets:"Milestone"+at+": "+cut(r.title), budgets:"Budget"+at+(/~/.test(e.k) ? ", "+fyName(+e.k.split("~")[1]) : ""), scorecards:"Scorecard"+at, documents:"Document"+at+": "+cut(r.name), refFiles:"File: "+cut(r.label), flagged:"Flagged email: "+cut(r.subject || r.fileName),
     dailyLogs:"Comment in the diary of "+cut((userById(r.aplId) || {}).name)+", "+fmtDMY(r.date) })[e.p] || "Setting: "+e.k;
 }
 function v45Why(e){
@@ -3835,17 +3879,17 @@ function migrateDB(db){
     r.hours = v28Hours(r.hours);
   });
   db.ngos.forEach(n=>{ if(!n.partnership) n.partnership = "Active"; });
-  // every NGO must have a budget object so finance never crashes
+  /* a broken budget is replaced so finance never crashes. V77.47: one that is not there
+     stays not there: a stand-in looked like "deleted by someone else", and the first
+     budget typed for that NGO was not saved */
   db.ngos.forEach(n=>{
     const b = db.budgets[n.id];
-    if(!b || !b.monthlyPlan || !Array.isArray(b.monthlyPlan) || !b.annual)
+    if(b && (!b.monthlyPlan || !Array.isArray(b.monthlyPlan) || !b.annual))
       db.budgets[n.id] = emptyBudget();
   });
   // ---- keep the FY label in step with the active financial year ----
   if(!db.meta || typeof db.meta!=="object") db.meta = skeletonData().meta;
-  const fyStartYr = FY_MONTHS[0].slice(0,4);
-  const fyEndYr2  = String(Number(fyStartYr)+1).slice(2);
-  db.meta.fyLabel = "FY "+fyStartYr+"-"+fyEndYr2;
+  db.meta.fyLabel = fyName(FY_NOW);
   if(!db.meta.program) db.meta.program = "KRSF Partnership Program";
   // ---- SAFETY NET: there must always be a working PM login ----
   // If an older/partial seed left no PM (or no usable credentials), restore the
@@ -4277,7 +4321,7 @@ function ngoSpendByCat(ngoId, uptoMonth){
   return out;
 }
 function budgetUtilPct(ngoId, uptoMonth){
-  const b=DB.budgets[ngoId]; if(!b||!b.totalAnnual) return 0;
+  const b=DB.budgets[fyKey(ngoId)]; if(!b||!b.totalAnnual) return 0;
   return pct(ngoSpendUpto(ngoId,uptoMonth), b.totalAnnual);
 }
 // expected pace = months elapsed / 12
@@ -4524,7 +4568,8 @@ function bootApp(){
   el("meName").textContent = ME.name;
   el("meRole").textContent = ME.title;
   // reporting month defaults to the most recent month with real data
-  CUR_MONTH = latestDataMonth();
+  FY = 0; fySet(FY_NOW);
+  CUR_MONTH = FY_CUR = latestDataMonth();
   /* V72: an NGO login gets its own phone-first shell */
   document.body.classList.toggle("ngo-mode", ME.role==="NGO");
   NGO_OKR_MONTH = null; NGO_CMT_OPEN = null; NGO_CMT_DRAFT = {};
@@ -4699,6 +4744,7 @@ function go(page, arg){
 }
 function render(){
   if(!ME) return;
+  if(FY!==FY_NOW && !fyPage()) fySet(FY_NOW);
   { const _al=navItems().map(i=>i.id); if(_al.length && !_al.includes(CUR_PAGE) && ((CUR_PAGE!=="ngo" && CUR_PAGE!=="ngo2") || ME.role==="NGO")) CUR_PAGE=_al.includes("fdnms")?"fdnms":_al[0]; }
   buildNav();
   const c = el("content");
@@ -5029,10 +5075,10 @@ function v4NgoStats(ngoId){
   const tasks = (DB.tasks||[]).filter(t=>t && t.ngoId===ngoId && v27Due(t));
   const open = tasks.filter(t=>t.status!=="Done");
   const late = open.filter(t=>t.due && v4DaysTo(t.due)<0).length;
-  const b = DB.budgets && DB.budgets[ngoId];
+  const b = DB.budgets && DB.budgets[fyKey(ngoId)];
   const total = (b && b.totalAnnual) || 0;
   const spent = ngoSpendUpto(ngoId, FY_END);
-  const dns = (DB.debits||[]).filter(d=>d && d.ngoId===ngoId);
+  const dns = (DB.debits||[]).filter(d=>d && d.ngoId===ngoId && fyDn(d));
   const pending = dns.filter(d=>(d.status||DN_STATUS_DEFAULT)!=="Payment released");
   return { month:m, krDone:krs.filter(r=>r.status==="Done").length, krTotal:krs.length,
            open:open.length, late, total, spent, used: total ? pct(spent,total) : 0,
@@ -5799,7 +5845,7 @@ function v14OkrDraw(){
     <div class="v14-how" role="tablist">${HOW.map(h=>`<button class="${V14.how===h[0]?"on":""}" onclick="V14.how='${h[0]}';v20Reset();v14OkrDraw()">${vi(h[1])}<span>${h[2]}</span></button>`).join("")}</div>
     ${inner}
     <label class="v14-lab">Month, if the sheet doesn't say
-      <select id="v7NgoMonth" onchange="v46Pick('')"><option value="">Pulse asks if needed</option>${FY_MONTHS.map(m=>`<option value="${m}">${monthLong(m)}</option>`).join("")}</select></label>
+      <select id="v7NgoMonth" onchange="v46Pick('')">${monthOpts("", "Pulse asks if needed")}</select></label>
     <div id="${isNgo ? "v7NgoPrev" : "tmPreview"}" class="v14-prev"></div>
     <button class="v-btn primary v14-wide" id="${isNgo ? "v7NgoBtn" : "tmImportBtn"}" disabled onclick="v14Import()">Save to Pulse</button>
     <div class="v14-hint" style="text-align:center">Nothing is saved until you tap Save to Pulse.</div>`;
@@ -5886,12 +5932,17 @@ function v44OwnCols(wb){
 }
 /* V77.46: the month of a row as people write it: 2026-12, Dec 2026, December,
    or a date from Excel. "" when it is not a month. */
+/* a month without its year: the one closest to today */
+function v47Near(m){
+  const n = x=>+x.slice(0, 4)*12 + +x.slice(5, 7), t = n(TODAY_MONTH);
+  return OPEN_MONTHS.filter(x=>+x.slice(5, 7)===m).sort((a, b)=>Math.abs(n(a)-t) - Math.abs(n(b)-t))[0] || "";
+}
 function v46Month(v){
   const s = String(v==null ? "" : v).trim(), iso = (y, m)=>m>=1 && m<=12 ? y+"-"+String(m).padStart(2, "0") : "";
   let x = s.match(/^(\d{4})-(\d{2})(?:-\d{2})?$/); if(x) return iso(x[1], +x[2]);
   x = s.match(/^(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)[^a-z0-9]*(\d{4}|\d{2})?$/i); if(!x) return "";
   const m = "janfebmaraprmayjunjulaugsepoctnovdec".indexOf(x[1].slice(0, 3).toLowerCase())/3+1;
-  return x[2] ? iso(x[2].length===2 ? "20"+x[2] : x[2], m) : FY_MONTHS.find(f=>+f.slice(5, 7)===m) || "";
+  return x[2] ? iso(x[2].length===2 ? "20"+x[2] : x[2], m) : v47Near(m);
 }
 function v46RowMonth(r){
   const v = pickCol(r, ["month"]), k = Object.keys(r).find(x=>/^\W*month\W*$/i.test(x));
@@ -5915,12 +5966,12 @@ function v46Hint(rows, month){
 }
 /* a linked sheet without a month: does the month chosen before still hold? */
 function v46Ask(l, inc){
-  if(FY_MONTHS.indexOf(l.month)<0 || (l.month<TODAY_MONTH && l.ok!==TODAY_MONTH)) return true;
+  if(OPEN_MONTHS.indexOf(l.month)<0 || (l.month<TODAY_MONTH && l.ok!==TODAY_MONTH)) return true;
   return !!inc.hint && inc.hint!==l.month && inc.hint!==l.hint;
 }
 function v46Which(inc){
-  const all = inc.guess===inc.rows.length, t = FY_MONTHS.indexOf(TODAY_MONTH);
-  const ms = [...new Set([inc.hint, TODAY_MONTH, FY_MONTHS[t+1]])].filter(m=>FY_MONTHS.indexOf(m)>=0).sort();
+  const all = inc.guess===inc.rows.length, t = OPEN_MONTHS.indexOf(TODAY_MONTH);
+  const ms = [...new Set([inc.hint, TODAY_MONTH, OPEN_MONTHS[t+1]])].filter(m=>OPEN_MONTHS.indexOf(m)>=0).sort();
   v14Btn(false);
   v14Prev(`<div class="tm-pv-empty" id="v46Which"><b>Which month are these OKRs for?</b><br>${all ? "The sheet doesn't say." : inc.guess+" of "+inc.rows.length+" rows don't say."}${inc.hint ? " Most of its dates are in "+monthLong(inc.hint)+"." : ""} Nothing is saved until you choose.
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">${ms.map(m=>`<button class="v-btn" onclick="v46Pick('${m}')">${monthLong(m)}</button>`).join("")}</div>
@@ -6128,7 +6179,7 @@ function v20Prefill(){
   const i = el("v14Link"); if(!i || i.value) return;
   const d = v21Draft(V14.tgt), l = v20Link(V14.tgt); if(!l && !d) return;
   i.value = v21Url(d || l.sid);
-  const m = el("v7NgoMonth"); if(m && l && FY_MONTHS.indexOf(l.month)>=0){ m.value = l.month; V14.auto = l; }
+  const m = el("v7NgoMonth"); if(m && l && OPEN_MONTHS.indexOf(l.month)>=0){ m.value = l.month; V14.auto = l; }
   if(typeof XLSX!=="undefined"){ v14ReadLink(); return; }
   /* the spreadsheet reader loads in the background: wait for it a little */
   v14Prev(`<div class="tm-pv-sum">Opening the sheet…</div>`); v16LoadXlsx();
@@ -6285,7 +6336,7 @@ async function v22Refresh(auto){
       /* asked again now: the assignment can change while sheets download */
       if(o.tgt.indexOf("ngo:")===0 && !canEditNgo(o.tgt.slice(4))){ o.err = "You can't edit these OKRs."; return; }
       try{
-        const inc = v22Parse(g.wb, o.tgt, FY_MONTHS.indexOf(g.x.l.month)>=0 ? g.x.l.month : TODAY_MONTH);
+        const inc = v22Parse(g.wb, o.tgt, OPEN_MONTHS.indexOf(g.x.l.month)>=0 ? g.x.l.month : TODAY_MONTH);
         if(!inc.rows.length){ o.err = "No OKRs found in the sheet."; return; }
         if(inc.guess && v46Ask(g.x.l, inc)){ o.err = "The sheet doesn't say the month. Open it here and choose."; return; }
         const r = v22Apply(o.tgt, inc, auto ? (v20Link(o.tgt)||{}).seen : null);
@@ -7522,7 +7573,7 @@ function v16Set(id){
    screen (and every 15 minutes) it reads that tiny file. If a newer version is
    out, Pulse reloads itself, but only when you are not typing and no window is
    open; otherwise it shows "New version ready · Update". */
-const V34_VER = "V77.46";
+const V34_VER = "V77.47";
 const V34 = { t:0 };
 function v34Newer(a, b){
   const p = s => String(s).replace(/^V/, "").split(".").map(Number);
@@ -8352,7 +8403,7 @@ function v4AddTask(ngoId){
     const d = el("tfDue"); if(d && !d.dataset.v4){ d.value = TODAY_ISO; d.dataset.v4 = "1"; } }, 0);
 }
 function v4NgoMoneyTab(n, can, st){
-  const b = (DB.budgets && DB.budgets[n.id]) || null;
+  const b = (DB.budgets && DB.budgets[fyKey(n.id)]) || null;
   const cats = ngoSpendByCat(n.id, FY_END);
   const dns = st.dns.slice().sort((a,b2)=>(b2.date||"").localeCompare(a.date||""));
   const add = can ? `<button class="v-btn sm primary" onclick="openDebitForm('${jsArg(n.id)}')">${vi("plus","sm")} Add debit note</button>` : "";
@@ -8366,7 +8417,7 @@ function v4NgoMoneyTab(n, can, st){
         return `<div class="v-cat"><span>${esc(c)}</span>${v4Meter(plan?pct(s,plan):0, "thin "+(plan&&s>plan?"bad":""))}<em>${fmtRs(s)} / ${fmtRs(plan)}</em></div>`;
       }).join("")}</div>
     </div>` : `<div class="v-card">${v4Empty("wallet","No budget on file","Upload the budget book from Finance to see spend against plan.")}</div>`;
-  return budgetCard
+  return fySwitch() + budgetCard
     + v4Sec("Debit notes", dns.length || null, add)
     + (dns.length ? `<div class="v-list v-stagger">${dns.slice(0, V4.allDn===n.id ? 40 : 6).map(d=>v4DnRow(d, can)).join("")}</div>`
        + (dns.length > 6 ? `<button class="v-more" onclick="V4.allDn=(V4.allDn==='${jsArg(n.id)}'?null:'${jsArg(n.id)}');render()">${V4.allDn===n.id ? "Show less" : "Show " + (Math.min(dns.length,40)-6) + " more"}</button>` : "")
@@ -8631,7 +8682,7 @@ function pageV4Money(){
   const ngos = v4MyNgos(), ids = new Set(ngos.map(n=>n.id));
   const stats = ngos.map(n=>({ n, st:v4NgoStats(n.id) }));
   const budget = stats.reduce((s,x)=>s+x.st.total,0), spent = stats.reduce((s,x)=>s+x.st.spent,0);
-  const dns = (DB.debits||[]).filter(d=>d && ids.has(d.ngoId));
+  const dns = (DB.debits||[]).filter(d=>d && ids.has(d.ngoId) && fyDn(d));
   const by = {}; DN_STATUS.forEach(s=>{ by[s] = { n:0, amt:0 }; });
   dns.forEach(d=>{ const s = d.status||DN_STATUS_DEFAULT; if(!by[s]) by[s]={n:0,amt:0}; by[s].n++; by[s].amt += (+d.amount||0); });
   const pend = dns.filter(d=>(d.status||DN_STATUS_DEFAULT)!=="Payment released");
@@ -8642,6 +8693,7 @@ function pageV4Money(){
   return `
   <div class="v-head"><div><h1>Finance</h1><p>Your bills, and the money of your ${ngos.length} NGO${ngos.length===1?"":"s"} · FY ${esc(FY_MONTHS[0].slice(0,4))}–${esc(FY_END.slice(2,4))}</p></div></div>
   ${v33FinTop()}
+  ${fySwitch()}
   <div class="v-sumblock">
     <div class="big">${fmtRs(spent)}</div>
     <div class="of">spent of ${fmtRs(budget)} · ${budget ? pct(spent,budget)+"% used" : "no budget yet"}</div>
@@ -9096,7 +9148,7 @@ function pageDash(){
   const passive = ngos.length - active;
 
   /* ---- box 2: approved vs utilised budget ---- */
-  const totalBudget = ngos.reduce((s,n)=>s+(DB.budgets[n.id]?.totalAnnual||0),0);
+  const totalBudget = ngos.reduce((s,n)=>s+(DB.budgets[fyKey(n.id)]?.totalAnnual||0),0);
   const totalSpent  = ngos.reduce((s,n)=>s+ngoSpendUpto(n.id,CUR_MONTH),0);
   const utilPct = pct(totalSpent,totalBudget);
 
@@ -9122,7 +9174,7 @@ function pageDash(){
 
   return `
   <div class="phead slim">
-    <div class="eyebrow">${DB.meta.fyLabel} · ${monthLong(CUR_MONTH)}</div>
+    <div class="eyebrow">${fyName()} · ${monthLong(CUR_MONTH)}</div>
     <h1 class="serif">Dashboard</h1>
   </div>
 
@@ -9253,7 +9305,7 @@ function fmtScore(v){
 
 /* one NGO row + (if expanded) its big-bet sub-rows */
 function dashNgoRow(n){
-  const bd   = DB.budgets[n.id]||{};
+  const bd   = DB.budgets[fyKey(n.id)]||{};
   const appr = bd.totalAnnual||0;
   const used = ngoSpendUpto(n.id,CUR_MONTH);
   const up   = pct(used,appr);
@@ -9792,7 +9844,7 @@ function pageNgos(){
   ${ngos.length?`<div class="ngo-grid">` : `<div class="panel"><div class="empty"><div class="mk">▤</div><p>No partner NGOs yet.${ME.role==="PM"?' Click <b>+ Add partner</b> to onboard one.':''}</p></div></div><div style="display:none">`}
     ${ngos.map(n=>{
       const sc = ngoScore(n.id);
-      const b = DB.budgets[n.id];
+      const b = DB.budgets[fyKey(n.id)];
       const approved = b? b.totalAnnual : 0;
       const used = ngoSpendUpto(n.id,CUR_MONTH);
       const util = approved? pct(used,approved) : 0;
@@ -9888,7 +9940,7 @@ function openNgoForm(editId){
       </div>
       <div class="field">
         <label>Partner since</label>
-        <select id="nfSince">${FY_MONTHS.concat(["2024-04","2024-10","2024-11","2024-12","2025-01"]).filter((v,i,a)=>a.indexOf(v)===i).sort().map(m=>`<option value="${m}" ${n&&n.since===m?'selected':''}>${monthLong(m)}</option>`).join("")}</select>
+        <select id="nfSince">${OPEN_MONTHS.concat(["2024-04","2024-10","2024-11","2024-12","2025-01"], n&&/^\d{4}-\d\d$/.test(n.since||"")?[n.since]:[]).filter((v,i,a)=>a.indexOf(v)===i).sort().map(m=>`<option value="${m}" ${n&&n.since===m?'selected':''}>${monthLong(m)}</option>`).join("")}</select>
       </div>
     </div>
     <div class="frow">
@@ -9943,7 +9995,7 @@ async function saveNgo(editId){
     const rec = { id:genId("n"), ...fields };
     stampEdit(rec);
     DB.ngos.push(rec);
-    DB.budgets[rec.id] = emptyBudget();
+    DB.budgets[fyKey(rec.id)] = emptyBudget();
   }
   await saveDB();
   closeModal();
@@ -9968,7 +10020,7 @@ function deleteNgo(id){
       DB.documents= DB.documents.filter(d=>d.ngoId!==id);
       DB.tasks    = DB.tasks.filter(t=>t.ngoId!==id);
       DB.mbo      = (DB.mbo||[]).filter(r=>r.ngoId!==id);
-      if(DB.budgets) delete DB.budgets[id];
+      if(DB.budgets) Object.keys(DB.budgets).forEach(k=>{ if(k===id || k.startsWith(id+"~")) delete DB.budgets[k]; });
       if(DB.scorecards) delete DB.scorecards[id];
       await saveDB();
       closeModal();
@@ -9989,7 +10041,7 @@ function ngoHealthLine(ngoId){
   const n = ngoById(ngoId); if(!n) return "";
   const bits = [];
   // spend vs pace
-  const b = DB.budgets[ngoId];
+  const b = DB.budgets[fyKey(ngoId)];
   if(b && b.totalAnnual){
     const spent = ngoSpendUpto(ngoId, CUR_MONTH);
     const up = pct(spent, b.totalAnnual);
@@ -10031,7 +10083,7 @@ function pageNgoDetail(ngoId){
   const dn = DB.debits.filter(d=>d.ngoId===ngoId);
   const docs = DB.documents.filter(d=>d.ngoId===ngoId);
   const mboRows = (DB.mbo||[]).filter(r=>r.ngoId===ngoId);
-  const b = DB.budgets[ngoId];
+  const b = DB.budgets[fyKey(ngoId)];
   const sc = ngoScore(ngoId);
   const cls = (n.vertical||"").toLowerCase();
 
@@ -10379,7 +10431,7 @@ function openMboModal(ngoId, editId){
       <div class="field">
         <label>Reporting month</label>
         <select id="mbMonth">
-          ${FY_MONTHS.map(m=>`<option value="${m}" ${r.month===m?'selected':''}>${monthLong(m)}</option>`).join("")}
+          ${monthOpts(r.month)}
         </select>
       </div>
       <div class="field">
@@ -10727,8 +10779,8 @@ function tmOpenUpload(){
    ===================================================================== */
 function ngoBudgetTab(ngoId){
   const n = ngoById(ngoId);
-  const b = DB.budgets[ngoId];
-  if(!b) return `<div class="panel"><div class="empty"><div class="mk">▦</div>
+  const b = DB.budgets[fyKey(ngoId)];
+  if(!b) return `${fySwitch()}<div class="panel"><div class="empty"><div class="mk">▦</div>
     <p>No budget uploaded for ${esc(n.short)}.</p><br>
     <button class="btn accent" onclick="openBudgetUpload('${jsArg(ngoId)}')">↑ Upload budget plan</button></div></div>`;
 
@@ -10758,6 +10810,7 @@ function ngoBudgetTab(ngoId){
   }));
 
   return `
+  ${fySwitch()}
   <div class="sec-head">
     <h2>Budget vs Actual</h2>
     <div class="sh-act">
@@ -10771,7 +10824,7 @@ function ngoBudgetTab(ngoId){
       <div class="stat-ico blue">₹</div>
       <div><div class="stat-l">Approved Budget</div>
         <div class="stat-v">${fmtRs(b.totalAnnual)}</div>
-        <div class="stat-sub">${DB.meta.fyLabel} plan</div></div>
+        <div class="stat-sub">${fyName()} plan</div></div>
     </div>
     <div class="stat-card">
       <div class="stat-ico ${utilCls}">◔</div>
@@ -10858,7 +10911,7 @@ function ngoBudgetTab(ngoId){
 function downloadBudgetTemplate(ngoId){
   if(typeof XLSX==="undefined"){ toast("Spreadsheet library not loaded — check your connection"); return; }
   const n = ngoById(ngoId);
-  const fyLabel = "FY "+FY_MONTHS[0].slice(0,4)+"-"+FY_MONTHS[11].slice(2,4);
+  const fyLabel = fyName();
   const monthName = ym=>{ const [yr,mo]=ym.split("-").map(Number); return MONTH_NAMES[mo]+" "+yr; };
   const rows=[
     [(n?n.name:"NGO")+" — Monthly Budget Plan "+fyLabel],
@@ -10878,6 +10931,21 @@ function downloadBudgetTemplate(ngoId){
 
 
 /* budget plan upload — APL sets the annual + monthly plan once */
+/* V77.47: a new year starts empty. Last year's plan is copied into the form
+   only when asked, and saved only with Save. */
+function v47Last(ngoId){ const b = FY>FY_FIRST && DB.budgets[fyKey(ngoId, FY-1)]; return b && b.totalAnnual ? b : null; }
+function v47CopyBox(ngoId){
+  const b = DB.budgets[fyKey(ngoId)], last = v47Last(ngoId);
+  if(!last || (b && b.totalAnnual)) return "";
+  return `<div class="fbanner amber" id="bgCopy" style="margin-bottom:16px">No budget for ${fyShort(FY)} yet. Last year: <b>${fmtRsFull(last.totalAnnual)}</b>.
+    <button type="button" class="btn ghost sm" style="margin-left:8px" onclick="v47Copy('${jsArg(ngoId)}')">Copy last year</button></div>`;
+}
+function v47Copy(ngoId){
+  const b = v47Last(ngoId); if(!b) return;
+  for(let i = 0; i < 12; i++){ el("bbS"+i).value = +b.salaryPlan[i] || ""; el("bbO"+i).value = +b.otherPlan[i] || ""; }
+  el("bgAnnual").value = b.totalAnnual; el("bgSplit").value = "keep"; window._bgCopied = true; bbGridTotals();
+  el("bgCopy").textContent = "Copied from last year. Change what is new, then save. Nothing is saved yet.";
+}
 function openBudgetUpload(ngoId){
   if(!canEditNgo(ngoId)){ toast("You don't have access to edit this NGO's budget"); return; }
   /* the Salary/Other grid below is pre-filled with the NGO's EXISTING monthly
@@ -10886,19 +10954,20 @@ function openBudgetUpload(ngoId){
      this time; only then does saveBudgetPlan() prefer the grid over the plain
      Annual field (otherwise editing just the Annual box was being silently
      ignored — the grid's untouched old values would override it on save). */
-  window._bgGridDirty = false;
+  window._bgGridDirty = false; window._bgCopied = false;
   const n = ngoById(ngoId);
-  const b = DB.budgets[ngoId];
+  const b = DB.budgets[fyKey(ngoId)];
   const body = `
     <div style="font-size:12.5px;color:var(--ink-3);line-height:1.6;margin-bottom:16px">
       Set <b style="color:var(--ink)">${esc(n.name)}</b>'s budget plan for the year — the
       annual approved amount split across 12 months. Actuals then flow in automatically
       from confirmed debit notes.
     </div>
+    ${v47CopyBox(ngoId)}
     <div class="field">
-      <label>Annual approved budget (₹)</label>
+      <label>Annual approved budget (₹)${FY_LAST>FY_FIRST ? " for "+fyShort(FY) : ""}</label>
       <input id="bgAnnual" type="number" value="${b&&b.totalAnnual?b.totalAnnual:''}" placeholder="e.g. 1200000">
-      <div class="hint">Enter the full sanctioned amount for ${esc(DB.meta.fyLabel)}.</div>
+      <div class="hint">Enter the full sanctioned amount for ${fyName()}.</div>
     </div>
     <div class="field">
       <label>Monthly split</label>
@@ -10945,7 +11014,7 @@ function openBudgetUpload(ngoId){
     ${b?`<button class="btn danger" style="margin-right:auto" onclick="clearBudget('${jsArg(ngoId)}')">Clear budget</button>`:''}
     <button class="btn ghost" onclick="closeModal()">Cancel</button>
     <button class="btn accent" onclick="saveBudgetPlan('${jsArg(ngoId)}')">Save budget plan</button>`;
-  showModal(modalShell("Budget", "Set Budget Plan", body, foot));
+  showModal(modalShell("Budget", "Set Budget Plan"+(FY_LAST>FY_FIRST ? " "+fyShort(FY) : ""), body, foot));
   bbGridTotals();
 }
 
@@ -11095,19 +11164,20 @@ async function saveBudgetPlan(ngoId, partOk){
       if(partOk!==true){
         confirmAction("Only "+_read.length+" of 12 months are in this sheet",
           `Missing: <b>${esc(_missing.join(", "))}</b>. If you save, these months become ₹0 and the whole plan becomes
-           <b>${fmtRsFull(monthlyPlan.reduce((a,c)=>a+c,0))}</b>${DB.budgets[ngoId]&&DB.budgets[ngoId].totalAnnual ? ` instead of ${fmtRsFull(DB.budgets[ngoId].totalAnnual)}` : ""}.`,
+           <b>${fmtRsFull(monthlyPlan.reduce((a,c)=>a+c,0))}</b>${DB.budgets[fyKey(ngoId)]&&DB.budgets[fyKey(ngoId)].totalAnnual ? ` instead of ${fmtRsFull(DB.budgets[fyKey(ngoId)].totalAnnual)}` : ""}.`,
           ()=>saveBudgetPlan(ngoId, true), "Save anyway", true);
         return;
       }
     }
   }
-  const existing = DB.budgets[ngoId];
+  const mine = DB.budgets[fyKey(ngoId)];
+  const existing = mine && mine.totalAnnual ? mine : window._bgCopied && v47Last(ngoId) || mine;   // V77.47: a copied plan keeps its categories
 
   // the Salary/Other monthly grid, if the user actually edited it, defines the plan next.
   // (window._bgGridDirty — NOT just "grid has positive values", since it's pre-filled
   // with the existing plan and would otherwise silently override a plain Annual edit.)
   let salaryPlan=null, otherPlan=null;
-  if(!monthlyPlan && el("bbS0") && window._bgGridDirty){
+  if(!monthlyPlan && el("bbS0") && (window._bgGridDirty || (window._bgCopied && annualInput===+(v47Last(ngoId)||{}).totalAnnual))){
     const gs = FY_MONTHS.map((m,i)=>parseFloat(el("bbS"+i).value)||0);
     const go = FY_MONTHS.map((m,i)=>parseFloat(el("bbO"+i).value)||0);
     if(gs.some(v=>v>0) || go.some(v=>v>0)){
@@ -11120,7 +11190,7 @@ async function saveBudgetPlan(ngoId, partOk){
     if(!annualInput || annualInput<=0){ toast("Enter a valid annual budget amount"); return; }
     const split = el("bgSplit").value;
     /* V77.45: opened and saved without a change - the plan stays exactly as it is */
-    if(split==="keep" && existing && existing.monthlyPlan && annualInput===+existing.totalAnnual){
+    if(split==="keep" && existing && existing===mine && existing.monthlyPlan && annualInput===+existing.totalAnnual){
       closeModal(); toast("Nothing changed in the budget plan"); return;
     }
     if(split==="keep" && existing && existing.monthlyPlan && existing.totalAnnual){
@@ -11150,8 +11220,9 @@ async function saveBudgetPlan(ngoId, partOk){
   else annualCats.Programme = otherSum;
   const rec = { annual:annualCats, totalAnnual:annual, monthlyPlan, salaryPlan, otherPlan,
                 editedBy:ME?ME.name:"—", editedAt:TODAY_ISO };
-  if(existing && existing.book) rec.book = existing.book;  // keep workbook export metadata
-  DB.budgets[ngoId] = rec;
+  const _bk = (mine && mine.book) || (FY>FY_FIRST && (DB.budgets[fyKey(ngoId, FY-1)]||{}).book);
+  if(_bk) rec.book = _bk;  // keep workbook export metadata
+  DB.budgets[fyKey(ngoId)] = rec;
   await saveDB(); closeModal(); render();
   toast("Budget plan saved for "+ngoById(ngoId).short);
 }
@@ -11177,9 +11248,9 @@ function clearBudget(ngoId){
   if(!canEditNgo(ngoId)){ toast("You don't have access to change this NGO's budget"); return; }
   const n = ngoById(ngoId);
   confirmAction("Clear budget plan?",
-    `The entire budget plan for <b>${esc(n?n.short:'this NGO')}</b> — including the annual amount and all monthly figures — will be removed. Debit notes are not affected.`,
+    `The entire budget plan for <b>${esc(n?n.short:'this NGO')}</b>${FY_LAST>FY_FIRST ? " for "+fyShort(FY) : ""} — including the annual amount and all monthly figures — will be removed. Debit notes are not affected.`,
     async ()=>{
-      delete DB.budgets[ngoId];
+      delete DB.budgets[fyKey(ngoId)];
       await saveDB(); closeModal(); render();
       toast("Budget plan cleared for "+(n?n.short:'NGO'));
     }, "Clear budget", true);
@@ -11192,8 +11263,6 @@ function clearBudget(ngoId){
    trust, with the same layout, merges and formulas. Budgets come from
    DB.budgets (salaryPlan/otherPlan); actuals flow from debit notes.
    ===================================================================== */
-const BB_FY       = "FY "+FY_MONTHS[0].slice(0,4)+"-"+FY_MONTHS[11].slice(2,4);
-const BB_FY_SHORT = FY_MONTHS[0].slice(0,4)+"-"+FY_MONTHS[11].slice(2,4);
 /* 0-based column index of each month's Budget column (its Actual is +1):
    F H J · N P R · V X Z · AD AF AH, with a quarter pair after each block */
 const BB_MCOL = [5,7,9, 13,15,17, 21,23,25, 29,31,33];
@@ -11220,13 +11289,15 @@ function bbMonthActuals(ngoId){
    After an import every included NGO carries budget.book metadata; before
    any import, fall back to every NGO that has a budget. */
 function bbExportList(){
-  const withBook = DB.ngos.filter(n=>DB.budgets[n.id] && DB.budgets[n.id].book);
-  if(withBook.length)
-    return withBook.slice().sort((a,b)=>(DB.budgets[a.id].book.order||999)-(DB.budgets[b.id].book.order||999));
-  return DB.ngos.filter(n=>DB.budgets[n.id] && DB.budgets[n.id].totalAnnual>0);
+  const withBook = DB.ngos.filter(n=>DB.budgets[fyKey(n.id)] && DB.budgets[fyKey(n.id)].book);
+  if(withBook.length && FY===FY_FIRST)
+    return withBook.slice().sort((a,b)=>(DB.budgets[fyKey(a.id)].book.order||999)-(DB.budgets[fyKey(b.id)].book.order||999));
+  /* V77.47: in later years every NGO with a budget is in the workbook, those with a book first */
+  const o = n=>(DB.budgets[fyKey(n.id)].book||{}).order||999;
+  return DB.ngos.filter(n=>DB.budgets[fyKey(n.id)] && DB.budgets[fyKey(n.id)].totalAnnual>0).sort((a,b)=>o(a)-o(b));
 }
 function bbMeta(n){
-  const b=DB.budgets[n.id]||{}, k=b.book||{};
+  const b=DB.budgets[fyKey(n.id)]||{}, k=b.book||{};
   return { sheet: bbSheetSafe(k.sheet||n.short||n.name),
            trust: k.trust||n.name,
            summaryName: k.summaryName||k.trust||n.name,
@@ -11297,7 +11368,7 @@ function bbHeadRows(ws,merges,S){
   });
   ["Q1","Q2","Q3","Q4"].forEach((q,i)=>{ const c=BB_QCOL[i];
     bbCell(ws,1,c,{t:"s",v:q,s:S.thQ}); merges.push({s:{r:1,c},e:{r:1,c:c+1}}); });
-  bbCell(ws,1,BB_YCOL,{t:"s",v:BB_FY_SHORT,s:S.thQ});
+  bbCell(ws,1,BB_YCOL,{t:"s",v:fyShort(FY),s:S.thQ});
   merges.push({s:{r:1,c:BB_YCOL},e:{r:1,c:BB_YCOL+1}});
   ["Sr No","Trust","Project","Site Name","Expense Type"].forEach((h,c)=>bbCell(ws,2,c,{t:"s",v:h,s:S.th}));
   for(let c=5;c<=BB_YCOL+1;c+=2){ bbCell(ws,2,c,{t:"s",v:"Budget",s:S.th}); bbCell(ws,2,c+1,{t:"s",v:"Actual",s:S.th}); }
@@ -11319,11 +11390,11 @@ function bbRollups(ws,r0,vals,S){
 
 /* one sheet per trust: r4 Salary, r5 Total A, r6 Other, r7 Total B, r8 Total */
 function bbTrustSheet(n,S){
-  const b=DB.budgets[n.id]||emptyBudget(), m=bbMeta(n);
+  const b=DB.budgets[fyKey(n.id)]||emptyBudget(), m=bbMeta(n);
   const {sal,oth}=bbMonthActuals(n.id);
   const vSal=bbRowVals(b.salaryPlan||[],sal), vOth=bbRowVals(b.otherPlan||[],oth);
   const ws={}, merges=[];
-  bbCell(ws,0,0,{t:"s",v:m.trust+" - Budget vs Actual Expense "+BB_FY,s:S.title});
+  bbCell(ws,0,0,{t:"s",v:m.trust+" - Budget vs Actual Expense "+fyName(),s:S.title});
   bbHeadRows(ws,merges,S);
   const line=(r0,type,plans,acts,vals)=>{
     bbCell(ws,r0,1,{t:"s",v:m.trust});
@@ -11355,11 +11426,11 @@ function bbTrustSheet(n,S){
 /* the consolidated All Trusts sheet: 3 rows per trust + grand total */
 function bbAllTrustsSheet(list,S){
   const ws={}, merges=[];
-  bbCell(ws,0,0,{t:"s",v:"All Partner Trusts - Budget vs Actual Expense "+BB_FY,s:S.title});
+  bbCell(ws,0,0,{t:"s",v:"All Partner Trusts - Budget vs Actual Expense "+fyName(),s:S.title});
   bbHeadRows(ws,merges,S);
   const gv={}; for(let c=5;c<=BB_YCOL+1;c++) gv[c]=0;
   list.forEach((n,i)=>{
-    const b=DB.budgets[n.id]||emptyBudget(), m=bbMeta(n), q="'"+m.sheet.replace(/'/g,"''")+"'";
+    const b=DB.budgets[fyKey(n.id)]||emptyBudget(), m=bbMeta(n), q="'"+m.sheet.replace(/'/g,"''")+"'";
     const {sal,oth}=bbMonthActuals(n.id);
     const vSal=bbRowVals(b.salaryPlan||[],sal), vOth=bbRowVals(b.otherPlan||[],oth);
     const base=3+i*3;                       /* 0-based Salary row */
@@ -11401,14 +11472,14 @@ function bbSummarySheet(list,S){
   const ws={};
   const merges=[ {s:{r:0,c:0},e:{r:0,c:5}}, {s:{r:1,c:0},e:{r:1,c:5}},
                  {s:{r:3,c:0},e:{r:3,c:2}}, {s:{r:3,c:3},e:{r:3,c:5}} ];
-  bbCell(ws,0,0,{t:"s",v:"Partnership Budget Summary — "+BB_FY,s:S.title});
-  bbCell(ws,1,0,{t:"s",v:"Front summary · "+BB_FY+" budget · figures in ₹ (exported from the Partnership Dashboard on "+bbToday()+")",s:S.sub});
-  bbCell(ws,3,0,{t:"s",v:"Partner NGOs — "+BB_FY,s:S.lab});
-  bbCell(ws,3,3,{t:"s",v:BB_FY,s:S.lab});
+  bbCell(ws,0,0,{t:"s",v:"Partnership Budget Summary — "+fyName(),s:S.title});
+  bbCell(ws,1,0,{t:"s",v:"Front summary · "+fyName()+" budget · figures in ₹ (exported from the Partnership Dashboard on "+bbToday()+")",s:S.sub});
+  bbCell(ws,3,0,{t:"s",v:"Partner NGOs — "+fyName(),s:S.lab});
+  bbCell(ws,3,3,{t:"s",v:fyName(),s:S.lab});
   ["No.","Name of the Trust","Objective","Salary","Other Exp.","Total"].forEach((h,c)=>bbCell(ws,4,c,{t:"s",v:h,s:S.th}));
   let gSal=0, gOth=0;
   list.forEach((n,i)=>{
-    const b=DB.budgets[n.id]||emptyBudget();
+    const b=DB.budgets[fyKey(n.id)]||emptyBudget();
     const sB=(b.salaryPlan||[]).reduce((a,x)=>a+(+x||0),0);
     const oB=(b.otherPlan ||[]).reduce((a,x)=>a+(+x||0),0);
     gSal+=sB; gOth+=oB;
@@ -11444,7 +11515,7 @@ async function exportBudgetBook(){
   /* trust tabs follow the original workbook's tab order (it can differ from
      the Summary row order) */
   const tabList=list.slice().sort((a,b)=>{
-    const ka=(DB.budgets[a.id].book||{}).tabOrder||999, kb=(DB.budgets[b.id].book||{}).tabOrder||999;
+    const ka=(DB.budgets[fyKey(a.id)].book||{}).tabOrder||999, kb=(DB.budgets[fyKey(b.id)].book||{}).tabOrder||999;
     return ka-kb;
   });
   tabList.forEach(n=>{
@@ -11455,7 +11526,7 @@ async function exportBudgetBook(){
        duplicates only happen if two NGOs share a short code */
     X.utils.book_append_sheet(wb,bbTrustSheet(n,S),nm);
   });
-  X.writeFile(wb,"Partnership Budget "+bbToday()+".xlsx");
+  X.writeFile(wb,"Partnership Budget "+(FY_LAST>FY_FIRST ? fyShort(FY)+" " : "")+bbToday()+".xlsx");
   toast("Budget workbook downloaded");
 }
 
@@ -11525,7 +11596,7 @@ async function bbParseBook(file){
         if(!atMeta[key]) atMeta[key]=String(cv(aws,"B"+r)||"").trim(); }
     }
   }
-  const out=[]; let ord=0, tab=0;
+  const out=[]; let ord=0, tab=0, other=0;
   const num=v=>{ const x=typeof v==="number"?v:parseFloat(String(v??"").replace(/[^0-9.\-]/g,"")); return isNaN(x)?0:x; };
   names.forEach(sn=>{
     if(skip.has(sn)) return;
@@ -11533,6 +11604,9 @@ async function bbParseBook(file){
     /* finalized trust-sheet layout: row 4 = Salary, row 6 = Other */
     if(String(cv(ws,"E4")||"").trim().toLowerCase()!=="salary") return;
     if(String(cv(ws,"E6")||"").trim().toLowerCase()!=="other")  return;
+    /* V77.47: the first month in row 2 says which year the sheet is for */
+    const h=cv(ws,bbCol(BB_MCOL[0])+2), hy=typeof h==="number"&&h>40000&&h<60000 ? tmSerialToIso(h) : v47Head(h);
+    if(hy && fyOf(hy)!==FY) other=fyOf(hy);
     const readRow=R=>BB_MCOL.map(c=>num(cv(ws,bbCol(c)+R)));
     const sal=readRow(4), oth=readRow(6);
     const key=sn.trim().toLowerCase(), sm=sumMeta[key]||{};
@@ -11549,8 +11623,10 @@ async function bbParseBook(file){
       salTotal:sal.reduce((a,c)=>a+c,0), othTotal:oth.reduce((a,c)=>a+c,0) });
   });
   out.sort((a,b)=>a.order-b.order);
+  if(other) out.other=other;
   return out;
 }
+function v47Head(h){ const x=String(h==null?"":h).match(/^([a-z]{3})[a-z]*[^a-z0-9]*(\d{4}|\d{2})$/i); return x ? v46Month(x[1]+" "+x[2]) : ""; }
 
 function openBudgetBookImport(){
   if(!ME || ME.role!=="PM"){ toast("Only the Program Manager can import the budget workbook"); return; }
@@ -11568,7 +11644,7 @@ function openBudgetBookImport(){
     <div id="bbPrev"></div>`;
   const foot=`<button class="btn ghost" onclick="closeModal()">Cancel</button>
     <button class="btn accent" id="bbApplyBtn" disabled onclick="bbApplyImport()">Import budgets</button>`;
-  showModal(modalShell("Budget","Import Budget Workbook",body,foot));
+  showModal(modalShell("Budget","Import Budget Workbook"+(FY_LAST>FY_FIRST ? " "+fyShort(FY) : ""),body,foot));
 }
 
 async function bbPreviewImport(){
@@ -11579,6 +11655,10 @@ async function bbPreviewImport(){
   if(!trusts||!trusts.length){
     box.innerHTML='<div class="fbanner amber">Couldn&rsquo;t read any trust sheets in the finalized layout (row 4 = Salary, row 6 = Other). Check the file and try again.</div>';
     el("bbApplyBtn").disabled=true; return;
+  }
+  if(trusts.other){
+    box.innerHTML=`<div class="fbanner amber">This workbook is for ${fyShort(trusts.other)}, and Finance shows ${fyShort(FY)}. Nothing was read. Choose the right file, or change the year in Finance first.</div>`;
+    window._bbImport=null; el("bbApplyBtn").disabled=true; return;
   }
   window._bbImport=trusts;
   const matches=trusts.map(t=>bbMatchNgo(t));
@@ -11632,13 +11712,13 @@ async function bbApplyImport(){
     }
     const monthlyPlan=FY_MONTHS.map((m,j)=>(t.salaryPlan[j]||0)+(t.otherPlan[j]||0));
     const salSum=t.salTotal, othSum=t.othTotal;
-    const prev=DB.budgets[ngoId];
+    const prev=DB.budgets[fyKey(ngoId)];
     const annual={}; BUDGET_CATS.forEach(c=>annual[c]=0);
     annual.Salary=salSum;
     const exNon=prev&&prev.annual?BUDGET_CATS.filter(c=>c!=="Salary").reduce((a,c)=>a+(+prev.annual[c]||0),0):0;
     if(exNon>0) BUDGET_CATS.filter(c=>c!=="Salary").forEach(c=>annual[c]=Math.round((+prev.annual[c]||0)/exNon*othSum));
     else annual.Programme=othSum;
-    DB.budgets[ngoId]={ annual, totalAnnual:salSum+othSum, monthlyPlan,
+    DB.budgets[fyKey(ngoId)]={ annual, totalAnnual:salSum+othSum, monthlyPlan,
       salaryPlan:t.salaryPlan, otherPlan:t.otherPlan,
       book:{ order:i+1, tabOrder:t.tabOrder||i+1, sheet:t.sheet, trust:t.trust,
              summaryName:t.summaryName||t.trust, atName:t.atName||t.trust,
@@ -11655,7 +11735,7 @@ async function bbApplyImport(){
    ===================================================================== */
 function ngoDebitsTab(ngoId){
   const n = ngoById(ngoId);
-  const all = DB.debits.filter(d=>d.ngoId===ngoId);
+  const all = DB.debits.filter(d=>d.ngoId===ngoId && Math.max(FY_FIRST, fyOf(d.month))===FY);
   const total = all.reduce((s,d)=>s+d.amount,0);
 
   // category breakdown
@@ -11673,6 +11753,7 @@ function ngoDebitsTab(ngoId){
   const catColor = {Salary:"violet",Travel:"green",Programme:"blue","Other":"amber"};
 
   return `
+  ${fySwitch()}
   <div class="sec-head">
     <h2>Debit Notes</h2>
     <div class="sh-act">${canEditNgo(ngoId)?`<button class="btn accent sm" onclick="openDebitForm('${jsArg(ngoId)}')">+ Upload debit note</button>`:''}</div>
@@ -12978,7 +13059,7 @@ function openDebitForm(ngoId, editId){
       <div class="field">
         <label>Reporting month <span style="text-transform:none;font-weight:400">— auto-derived from the date above</span></label>
         <select id="dfMonth" onchange="updateDebitRecap()">
-          ${FY_MONTHS.map(m=>`<option value="${m}" ${(d?d.month:CUR_MONTH)===m?'selected':''}>${monthLong(m)}</option>`).join("")}
+          ${monthOpts(d ? d.month : CUR_MONTH)}
         </select>
       </div>
     </div>
@@ -13113,7 +13194,7 @@ function syncDebitMonth(){
   if(raw.length < 7){ updateDebitRecap(); return; }
   const ym = raw.slice(0, 7);
   const sel = el("dfMonth");
-  if(sel && FY_MONTHS.includes(ym)) sel.value = ym;
+  if(sel && OPEN_MONTHS.includes(ym)) sel.value = ym;
   updateDebitRecap();
 }
 
@@ -13135,7 +13216,7 @@ function debitParseLink(){
   const mM = txt.toLowerCase().match(/(january|february|march|april|may|june|july|august|september|october|november|december)[\s_-]*(\d{4})/);
   if(mM){
     const val = mM[2]+"-"+months[mM[1]];
-    if(FY_MONTHS.includes(val) && el("dfMonth")) el("dfMonth").value = val;
+    if(OPEN_MONTHS.includes(val) && el("dfMonth")) el("dfMonth").value = val;
   }
   if(msg){
     if(numM || mM){
@@ -13199,7 +13280,7 @@ function importDebitExcel(){
       {
         const monthsMap={january:"01",february:"02",march:"03",april:"04",may:"05",june:"06",july:"07",august:"08",september:"09",october:"10",november:"11",december:"12"};
         const mM = joined.toLowerCase().match(/(?:for|month of)\s+(january|february|march|april|may|june|july|august|september|october|november|december)[\s_-]*(\d{4})/);
-        if(mM){ const ym = mM[2]+"-"+monthsMap[mM[1]]; if(FY_MONTHS.includes(ym)) phraseYm = ym; }
+        if(mM){ const ym = mM[2]+"-"+monthsMap[mM[1]]; if(OPEN_MONTHS.includes(ym)) phraseYm = ym; }
       }
 
       // ---- no number inside the file? suggest the next one for this NGO ----
@@ -13209,7 +13290,7 @@ function importDebitExcel(){
       if(!dnNo){
         const ngoForSuggest = (typeof window._dfNgoId!=="undefined") ? window._dfNgoId : "";
         let mx = 0;
-        (DB.debits||[]).filter(d=>!ngoForSuggest || d.ngoId===ngoForSuggest).forEach(d=>{
+        (DB.debits||[]).filter(d=>(!ngoForSuggest || d.ngoId===ngoForSuggest) && fyOf(d.month)===fyOf(phraseYm || (el("dfMonth")||{}).value)).forEach(d=>{
           const m = String(d.dnNo||"").match(/(\d{1,4})\s*$/); if(m) mx = Math.max(mx, +m[1]);
         });
         dnNo = "DB-"+String(mx+1).padStart(2,"0"); dnSuggested = true;
@@ -13322,7 +13403,7 @@ function importDebitExcel(){
       let repMonth = phraseYm;
       if(!repMonth && isoDate){
         const mv = isoDate.slice(0,7);
-        if(FY_MONTHS.includes(mv)) repMonth = mv;
+        if(OPEN_MONTHS.includes(mv)) repMonth = mv;
       }
       if(repMonth && el("dfMonth")) el("dfMonth").value = repMonth;
 
@@ -13386,10 +13467,11 @@ async function saveDebit(ngoId, editId){
   const dnNo = el("dfNo").value.trim();
   if(!dnNo){ toast("Enter the debit note number"); return; }
   // guard against logging the same debit note twice for this NGO
-  const dup = DB.debits.find(x=>x.ngoId===ngoId && x.id!==editId
+  const fy = fyOf(el("dfMonth").value);   // V77.47: numbers may start again in a new year
+  const dup = DB.debits.find(x=>x.ngoId===ngoId && x.id!==editId && fyOf(x.month)===fy
     && (x.dnNo||"").trim().toLowerCase()===dnNo.toLowerCase());
   if(dup){
-    toast("Debit note "+dnNo+" is already logged for this NGO");
+    toast("Debit note "+dnNo+" is already logged for this NGO"+(FY_LAST>FY_FIRST ? " in "+fyShort(fy) : ""));
     return;
   }
   // Reporting month = the dropdown the user sees and confirms. It is kept in
@@ -13430,17 +13512,17 @@ async function saveDebit(ngoId, editId){
   obj.history = history;
 
   // over-budget guard — compare against spend within this financial year
-  const b = DB.budgets[ngoId];
+  const b = DB.budgets[fyKey(ngoId, fyOf(month))];   // V77.47: the budget of the year this note belongs to
   if(b && b.totalAnnual){
     let spentSoFar = DB.debits
-      .filter(x=>x.ngoId===ngoId && x.id!==editId && FY_MONTHS.includes(x.month) && dnCounts(x))   /* V77.45: as everywhere else, not the ones waiting for an OK */
+      .filter(x=>x.ngoId===ngoId && x.id!==editId && x.month && fyOf(x.month)===fyOf(month) && dnCounts(x))   /* V77.45: as everywhere else, not the ones waiting for an OK */
       .reduce((s,x)=>s+(x.amount||0),0);
     if(spentSoFar + amt > b.totalAnnual){
       const over = spentSoFar + amt - b.totalAnnual;
       confirmAction("This exceeds the approved budget",
         `Logging this debit note takes total spend to
          <b>${fmtRsFull(spentSoFar+amt)}</b>, which is <b>${fmtRsFull(over)}</b>
-         over ${esc(ngoById(ngoId).short)}'s approved budget of ${fmtRsFull(b.totalAnnual)}.
+         over ${esc(ngoById(ngoId).short)}'s approved budget of ${fmtRsFull(b.totalAnnual)}${FY_LAST>FY_FIRST ? ` for ${fyShort(fyOf(month))}` : ""}.
          Save it anyway?`,
         ()=>commitDebit(ngoId,editId,obj), "Save anyway", true);
       return;
@@ -13466,7 +13548,7 @@ async function commitDebit(ngoId, editId, obj){
     DB.debits.push({ id:genId("dn"), ngoId, ...obj });
   }
   await saveDB();
-  const same = editId ? null : v45SameNo(ngoId, obj.dnNo);
+  const same = editId ? null : v45SameNo(ngoId, obj.dnNo, obj.month);
   closeModal();
   /* auto-dismiss the source flagged row when this save came via
      the "Accept flagged email" flow, and queue a Drive file move so the
@@ -13507,9 +13589,9 @@ async function commitDebit(ngoId, editId, obj){
      If it is the same note, open the Debit Notes tab and delete one. If not, change one of the numbers.`, ()=>{}, "OK");
 }
 /* the debit notes of this NGO that carry this number, when there is more than one */
-function v45SameNo(ngoId, dnNo){
+function v45SameNo(ngoId, dnNo, month){
   const k = s=>String(s||"").trim().toLowerCase();
-  const a = (DB.debits||[]).filter(x=>x && x.ngoId===ngoId && k(x.dnNo)===k(dnNo));
+  const a = (DB.debits||[]).filter(x=>x && x.ngoId===ngoId && fyOf(x.month)===fyOf(month) && k(x.dnNo)===k(dnNo));
   return a.length>1 ? a : null;
 }
 /* the form adds the scroll lines up again on every save, so they must
@@ -13555,7 +13637,7 @@ function pageBudget(){
 
   let totalAnnual=0, totalSpent=0, totalPlan=0, totalNextPlan=0;
   const rows = scope.map(n=>{
-    const b = DB.budgets[n.id] || emptyBudget();
+    const b = DB.budgets[fyKey(n.id)] || emptyBudget();
     const spent = ngoSpendUpto(n.id,CUR_MONTH);
     const planUpto = b.monthlyPlan.slice(0,elapsed).reduce((a,c)=>a+c,0);
     const nextPlan = nextMonth ? (b.monthlyPlan[curIdx+1]||0) : 0;
@@ -13582,7 +13664,7 @@ function pageBudget(){
 
   // insights — computed across the FULL portfolio so they stay meaningful even when filtered
   const allRows = ngos.map(n=>{
-    const b = DB.budgets[n.id] || emptyBudget();
+    const b = DB.budgets[fyKey(n.id)] || emptyBudget();
     const spent = ngoSpendUpto(n.id,CUR_MONTH);
     const planUpto = b.monthlyPlan.slice(0,elapsed).reduce((a,c)=>a+c,0);
     let devSum=0, devCnt=0;
@@ -13604,7 +13686,7 @@ function pageBudget(){
   const monthRows = FY_MONTHS.map((m,i)=>{
     let plan=0, actual=0;
     scope.forEach(n=>{
-      const b=DB.budgets[n.id]||emptyBudget();
+      const b=DB.budgets[fyKey(n.id)]||emptyBudget();
       plan += b.monthlyPlan[i]||0;
       actual += ngoSpendForMonth(n.id,m);
     });
@@ -13639,7 +13721,7 @@ function pageBudget(){
       </span>
       ${FIN_NGO!=='all'?(()=>{
         const _fn = FIN_NGO;
-        const _nb = DB.budgets[_fn];
+        const _nb = DB.budgets[fyKey(_fn)];
         const _can = canEditNgo(_fn);
         return `<button class="btn ghost sm" onclick="FIN_NGO='all';render()">Clear filter</button>
           ${_can?`<button class="btn ghost sm" onclick="openBudgetUpload('${jsArg(_fn)}')" title="Edit or replace the budget plan for this NGO">✎ Edit budget</button>`:''}
@@ -13650,11 +13732,12 @@ function pageBudget(){
 
   return `
   <div class="phead slim">
-    <div class="eyebrow">${DB.meta.fyLabel} · to ${monthLong(CUR_MONTH)}</div>
+    <div class="eyebrow">${fyName()} · to ${monthLong(CUR_MONTH)}</div>
     <h1 class="serif">Finance</h1>
     <span style="margin-left:auto;font-size:12px;color:var(--ink-3)">${esc(scopeLabel)}</span>
   </div>
 
+  ${fySwitch()}
   ${filterBar}
 
   <div class="stat-grid" style="grid-template-columns:repeat(3,1fr)">
@@ -13662,7 +13745,7 @@ function pageBudget(){
       <div class="stat-ico blue">₹</div>
       <div><div class="stat-l">Approved Budget</div>
         <div class="stat-v">${fmtRs(totalAnnual)}</div>
-        <div class="stat-sub">${FIN_NGO==='all'?'across '+scope.length+' NGOs':DB.meta.fyLabel+' plan'}</div></div>
+        <div class="stat-sub">${FIN_NGO==='all'?'across '+scope.length+' NGOs':fyName()+' plan'}</div></div>
     </div>
     <div class="stat-card">
       <div class="stat-ico ${utilCls}">◔</div>
@@ -13841,6 +13924,7 @@ function pageDebits(){
     </div>
   </div>
 
+  ${fySwitch()}
   ${pending.length?`
   <div class="panel" style="margin-bottom:20px;border:1px solid var(--amber);border-radius:12px">
     <div style="padding:14px 16px 4px">
@@ -14382,7 +14466,7 @@ function dailyPmPage(){
   const reportedToday=apls.filter(a=>{ const r=dailyRec(a.id,TODAY_ISO); return dailyFilled(r); }).length;
   return `
     <div class="phead slim">
-      <div class="eyebrow">${DB.meta.fyLabel} · ${range.label}</div>
+      <div class="eyebrow">${fyName()} · ${range.label}</div>
       <h1 class="serif">Team Daily Sheets</h1>
     </div>
     <div style="display:flex;gap:12px;align-items:center;margin-bottom:16px;flex-wrap:wrap">
@@ -15631,7 +15715,7 @@ function pageFDNMS(){
   if(!FD_TAB || !tabIsValid) FD_TAB=tabs[0][0];
   const head=`
     <div class="phead"><div class="phead-row">
-      <div><div class="eyebrow">${esc((DB&&DB.meta&&DB.meta.fyLabel)||"FY 2026-27")} \u00b7 Fund Disbursement \u00b7 ${esc(fdRoleLabel())}</div>
+      <div><div class="eyebrow">${fyName()} \u00b7 Fund Disbursement \u00b7 ${esc(fdRoleLabel())}</div>
         <h1 class="serif">Debit Note Management</h1>
         <div class="desc">Digital debit-note approval &amp; grant disbursement \u2014 submission, two-level verification, fund release and a full audit trail.</div></div>
       <div style="display:flex;align-items:center;gap:12px">

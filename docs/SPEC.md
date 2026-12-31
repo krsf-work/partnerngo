@@ -36,7 +36,7 @@ More). Desktop: left sidebar with the same five plus the older modules.
 | NGO action item | ngoData/{ngo}/tasks | team | status, create (existing form) — canEditNgo |
 | Milestone | tracker/bigBets | team | none (older Milestones page) |
 | Personal KR / action | tracker/teamMbo | visibleTeamMbo() | status, comment on own rows (PM: any); create own action items |
-| Budget | tracker/budgets | team | none |
+| Budget | tracker/budgets: {ngoId} is 2026-27, {ngoId}~{start year} each later year | team | none |
 | Debit note | tracker/debits | team | create/edit via existing form — canEditNgo |
 
 New field: `teamMbo[].source = "app"` on action items made in the app. A Team

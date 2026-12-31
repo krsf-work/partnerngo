@@ -8,7 +8,7 @@ const src = fs.readFileSync(process.env.SAHKAR_APP || path.join(__dirname, '..',
 const cut = (a, z) => { const i = src.indexOf(a), j = src.indexOf(z, i); assert.ok(i>0 && j>i, a); return src.slice(i, j); };
 const CODE = cut('const STORE_KEY', 'let fb = ') + cut('const ROLE_KEY', 'function sahkarTimeout') + cut('function stableJson', 'function emptyDB')
   + cut('let CLOUD_OK = false;', '/* ---- connect to Firebase') + cut('function cacheKey', 'function cacheClear') + cut('/* ---- live listeners', '/* ---- main load path')
-  + (/function v45Rows/.test(src) ? extract(src, 'v45Rows')+'\n' : '') + cut('function canWritePart', 'let _retryTimer') + extract(src, 'toArr')+'\n' + extract(src, 'v28Hours')+'\n'
+  + (/function v45Rows/.test(src) ? extract(src, 'v45Rows')+'\n' : '') + cut('function canWritePart', 'let _retryTimer') + extract(src, 'toArr')+'\n' + ['FY_FIRST','fyOf','fyShort','fyName'].map(n=>extract(src, n)+'\n').join('') + extract(src, 'v28Hours')+'\n'
   + cut('const NGO_FIELDS', 'function ngoPortalListen') + extract(src, 'ngoPortalSave');
 const J = v => v===undefined ? undefined : JSON.parse(JSON.stringify(v));
 const tick = () => new Promise(r=>setImmediate(r));
