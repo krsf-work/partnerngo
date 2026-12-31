@@ -2482,7 +2482,7 @@ function fyPage(){
 function fySwitch(){
   if(FY_LAST===FY_FIRST) return "";
   const ys = []; for(let y = FY_FIRST; y<=FY_LAST; y++) ys.push(y);
-  return `<div class="v-seg" role="group" aria-label="Financial year" id="fySwitch" style="margin:4px 0 14px">${ys.map(y=>
+  return `<div class="v-seg" role="group" aria-label="Financial year" id="fySwitch" style="margin:14px 0">${ys.map(y=>
     `<button class="${y===FY?"on":""}" aria-pressed="${y===FY}" onclick="fyPick(${y})">${fyShort(y)}</button>`).join("")}</div>`;
 }
 /* debit notes of the year on screen. This year also shows older ones that are still unpaid. */
@@ -10937,8 +10937,8 @@ function v47Last(ngoId){ const b = FY>FY_FIRST && DB.budgets[fyKey(ngoId, FY-1)]
 function v47CopyBox(ngoId){
   const b = DB.budgets[fyKey(ngoId)], last = v47Last(ngoId);
   if(!last || (b && b.totalAnnual)) return "";
-  return `<div class="fbanner amber" id="bgCopy" style="margin-bottom:16px">No budget for ${fyShort(FY)} yet. Last year: <b>${fmtRsFull(last.totalAnnual)}</b>.
-    <button type="button" class="btn ghost sm" style="margin-left:8px" onclick="v47Copy('${jsArg(ngoId)}')">Copy last year</button></div>`;
+  return `<div class="fbanner amber" id="bgCopy" style="margin-bottom:16px"><span style="flex:1">No budget for ${fyShort(FY)} yet. Last year: <b>${fmtRsFull(last.totalAnnual)}</b>.</span>
+    <button type="button" class="btn ghost sm" style="margin-left:8px;white-space:nowrap" onclick="v47Copy('${jsArg(ngoId)}')">Copy last year</button></div>`;
 }
 function v47Copy(ngoId){
   const b = v47Last(ngoId); if(!b) return;
